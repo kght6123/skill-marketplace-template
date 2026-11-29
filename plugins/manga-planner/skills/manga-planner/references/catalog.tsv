@@ -138,6 +138,10 @@ kink	oniikaku	鬼畜	荒々しく激しい行為を前面に出すハード路�
 kink	instant-hookup	即ハメ・ワンナイト	出会ってすぐの関係。あっという間に終わる会話中心の話
 kink	established-couple	既婚カップル	夫婦や恋人同士が日常で親密になる話
 kink	feet	足・フット	足や足舐めを軸にしたフェチ系
+kink	amateur	素人・リアル	無修飾な出会い・リアル系。日常でふと交わる雰囲気
+kink	nappa	ナンパ	街で声をかけて生まれる関係
+kink	m-male	M男・マゾ男子	受動的な男性主人公。やられる側の快楽
+kink	panchira	パンチラ	ふとしたすき間のちらりという繰り返し
 kink	harem	ハーレム	一人に複数の相手が付きまとっている状況
 play	blowjob	フェラ	口腔からの刺激
 play	swallow	ごっくん	中身の飲み込みを締めに使う
@@ -170,6 +174,9 @@ situation	train-commute	電車・公共交通	車内やホームでの密着と�
 situation	in-flight	機内	狭い機内で2人きりになる緊張感
 situation	inside-car	車内	助手席や後部の秘密の関係
 situation	library-study	図書室・自習室	静けさの中の熱。邪魔が入る緊張
+situation	parlor	エステ・マッサージ店	サロンでの施術と親密さの狭間
+situation	hospital	病院・クリニック	医療現場。白衣の服装と組み合わせる
+situation	peeping	盗撮・のぞき	こっそり見られる・見る昂り（露出とは逆方向）
 body	big-breast	巨乳	豊かな胸を主役に据える
 body	slim	スレンダー	細身の体型。線の美しさを見せる
 body	petty	ミニ系・小柄	小柄で幼い印象の体型
@@ -204,6 +211,10 @@ character-type	tsundere	ツンデレ	素っ気なくして実は深い心情の�
 character-type	beast-girl	ネコミミ・獣種	動物の特徴を持つファンタジーキャラ
 character-type	idol-figure	アイドル・芸能人	人気者に密かな顔がある
 character-type	femboy	女装・男の娘	女性に似合う・成り代わる男性キャラ
+character-type	tutor	家庭教師	自宅という密室の先生と生徒
+character-type	aunt	叔母・おば	年上の親族の禁断な熱
+character-type	hostess	キャバ嬢・風俗嬢	夜の店の女性。仕事と素の顔のギャップ
+character-type	black-man	黒人男性	種族差・体格差の相手
 outfit	school-uniform	制服	ブレザーやセーラーの学校服
 outfit	sailor-uniform	セーラー服	水兵服の学生服
 outfit	sportswear	体操着・ブルマ	体育の服や締め付けた下着
@@ -218,6 +229,7 @@ outfit	lingerie	ランジェリー	絹とレースの肌着。寝台との相性
 outfit	nurse-white	ナース・白衣	白い制服と清潔感のギャップ
 outfit	pajamas	パジャマ・寝間着	自宅でくつろぐ薄い一枚
 outfit	g-string	Gストリング	極薄の下着。露出との組み合わせ
+outfit	ca	CA・フライトアテンダント	制服とスカートの隙間。清潔感のギャップ
 item	sex-toy	バイブ・おもちゃ	玩具を使った行為。機械の存在感を描く
 item	blindfold	目隠し	見えない緊張感から生まれる反応
 item	handcuffs	手枷・拘束具	手足をしばる道具。縛りとの組み合わせ
