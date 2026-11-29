@@ -9,7 +9,7 @@ description: 漫画に詳しくない人でも、選択肢を選んでいくだ�
 
 現在の対応: **4コマ・8コマ（4コマ×2列）・1ページ・2ページ** ／ 出力先 **MOSS-Image**。MiniMax-H3-Image・H3 への出力はまだない。頼まれたらそう伝え、MOSS 用で作るか聞く。2ページは横長の1枚（2304×1632）で生成し、あとで中央で左右に切る。
 
-ジャンルが **R18エロ漫画（`adult`）** の場合、`references/adult.md` を読んでその流れで進める（日本のアダルト出版社の傾向・FANZA のこだわり検索に合わせた選択肢）。
+ジャンルが **R18エロ漫画（`adult`）** の場合、`references/adult.md` を読んでその流れで進める（日本のアダルト雑誌の傾向・オンライン書店のこだわり検索に合わせた選択肢）。
 
 ## 選択肢の出し方
 
@@ -167,5 +167,5 @@ ffmpeg -i spread.png -vf "crop=iw/2:ih:0:0" page2.png
 ## 保守
 
 - コマ割りを増やすときは `assets/layouts.json` にテンプレートを足す（幅・高さは16の倍数、座標は左上原点のピクセル `[x0, y0, x1, y1]`）。1ページのテンプレート（正方形以外）を足すと、2ページの組み合わせも自動で増える
-- 選択肢の候補を増やすときは `references/catalog.tsv` に行を足すだけでよい（列: category, key, ja_name, description, en。en は style だけ必須）。R18エロ漫画（`adult`）の候補は kink / play / situation / character-type / body / outfit / item に足し、傾向は `references/adult.md` §3（FANZA のこだわり検索）を参考にする
+- 選択肢の候補を増やすときは `references/catalog.tsv` に行を足すだけでよい（列: category, key, ja_name, description, en。en は style だけ必須）。R18エロ漫画（`adult`）の候補は kink / play / situation / character-type / body / outfit / item に足し、傾向は `references/adult.md` §3（オンライン書店のこだわり検索）を参考にする
 - テスト: `python3 -I scripts/test_manga_layout.py`
