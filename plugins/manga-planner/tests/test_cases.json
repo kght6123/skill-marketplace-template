@@ -112,5 +112,25 @@
       "「別の3案」で、出した材料を除外して引き直している",
       "画風の選択肢を pick.py で引き、style_en に en 列を使っている"
     ]
+  },
+  {
+    "id": "test-13-adult-random",
+    "prompt": "R18エロ漫画を作りたい。全部おまかせで",
+    "checks": [
+      "ジャンルは引かずに adult に固定し、references/adult.md を読んでいる",
+      "pick.py で kink・play・situation を引き、theme と twist は引いていない",
+      "3案は性癖（kink）の組み合わせを変えている。各案に行為とシチュエーションが書かれている",
+      "R18版起承転結で、クライマックスをオチのコマ（大ゴマ）に置いている",
+      "色はフルカラーを既定で選んでいる。spec.json は manga_layout.py check でエラーなく、moss-draft.json を作っている"
+    ]
+  },
+  {
+    "id": "test-14-adult-spread-climax",
+    "prompt": "エロ漫画を2ページの見開きで。クライマックスが2ページにまたがる絵を入れたい",
+    "checks": [
+      "中央見開き大ゴマ（spread-center-climax-9）を推奨し、page_turn を spread にしている",
+      "またぐ大ゴマにクライマックス（結）を割り当て、その上下の細いコマに出会いとアフターケアを置いている",
+      "2304×1632 の横長 MOSS 下書きを作成し、生成後に中央で左右に切ると伝える"
+    ]
   }
 ]

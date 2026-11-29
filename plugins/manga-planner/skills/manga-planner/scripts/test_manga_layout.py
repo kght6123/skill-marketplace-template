@@ -314,10 +314,88 @@ P = importlib.util.module_from_spec(PICK)
 PICK.loader.exec_module(P)
 
 
+class SinglePageTests(unittest.TestCase):
+    """全面一枚（R18シングル向け）の page-single-1。"""
+
+    def setUp(self):
+        self.layouts = M.load_layouts()
+        self.spec = load_example()  # 4コマの作例を全面一枚に流し込む
+        self.spec["format"] = "page"
+        del self.spec["title"]
+
+    def test_single_template_is_one_full_bleed_panel(self):
+        lay = self.layouts["page-single-1"]
+        panels = lay["pages"][0]["panels"]
+        self.assertEqual(len(panels), 1)
+        x0, y0, x1, y1 = panels[0]
+        self.assertEqual((x0, y0, x1, y1), (0, 0, lay["width"], lay["height"]))
+        self.assertTrue(lay.get("single"))
+
+    def test_single_panel_spec_is_valid_without_kishotenketsu(self):
+        self.spec["layout"] = "page-single-1"
+        p0 = copy.deepcopy(self.spec["panels"][0])
+        p0["role"] = "ten"  # クライマックス一枚。起承転結の全役割は不要
+        self.spec["panels"] = [p0]
+        errors, warnings = M.check(self.spec, self.layouts)
+        self.assertEqual(errors, [])
+        draft = M.moss_draft(self.spec, self.layouts)
+        self.assertIn("full-bleed", draft["summary"]["caption"])
+
+    def test_generated_spread_from_single_page(self):
+        lay = self.layouts["spread-single-1--basic-6"]
+        boxes = [b for _, b in M.panel_boxes(lay)]
+        self.assertGreaterEqual(len(boxes), 6)  # 全面一枚（右半分）＋1ページの各コマ
+        mid = lay["width"] / 2
+        full_half = [b for b in boxes if b[0] >= mid]
+        self.assertEqual(len(full_half), 1)
+        self.assertEqual((full_half[0][0], full_half[0][2]), (mid, lay["width"]))
+
+
+class CenterClimaxSpreadTests(unittest.TestCase):
+    """中央見開き大ゴマの spread-center-climax-9。"""
+
+    def setUp(self):
+        self.layouts = M.load_layouts()
+        self.spec = json.loads((EXAMPLES / "amagasa.spec.json").read_text(encoding="utf-8"))
+
+    def test_spanning_panel_sits_in_the_center(self):
+        lay = self.layouts["spread-center-climax-9"]
+        boxes = [b for _, b in M.panel_boxes(lay)]
+        self.assertEqual(len(boxes), 9)
+        mid = lay["width"] / 2
+        spanning = [b for b in boxes if b[0] < mid < b[2]]
+        self.assertEqual(len(spanning), 1)
+        x0, y0, x1, y1 = spanning[0]
+        self.assertGreater(y0, 0)   # 上端に接していない
+        self.assertLess(y1, lay["height"])  # 下端に接していない
+
+    def test_climax_on_spanning_panel_is_valid(self):
+        self.spec["layout"] = "spread-center-climax-9"
+        self.spec["page_turn"] = "spread"
+        self.spec["panels"] = self.spec["panels"][:4] + self.spec["panels"][5:]  # 10→9コマ
+        roles = ["ki", "ki", "sho", "sho", "ten", "ten", "ketsu", "ketsu", "ketsu"]
+        for p, r in zip(self.spec["panels"], roles):
+            p["role"] = r
+        errors, warnings = M.check(self.spec, self.layouts)
+        self.assertEqual(errors, [])
+        draft = M.moss_draft(self.spec, self.layouts)
+        self.assertIn("spans across both pages", draft["summary"]["caption"])
+
+    def test_spanning_panel_needs_spread_mode(self):
+        self.spec["layout"] = "spread-center-climax-9"
+        self.spec["page_turn"] = "turn"
+        self.spec["panels"] = self.spec["panels"][:4] + self.spec["panels"][5:]
+        for p, r in zip(self.spec["panels"], ["ki", "ki", "sho", "sho", "ten", "ten", "ketsu", "ketsu", "ketsu"]):
+            p["role"] = r
+        self.assertTrue(any("ページをまたぐコマ" in e for e in M.check(self.spec, self.layouts)[0]))
+
+
 class PickTests(unittest.TestCase):
     def test_catalog_is_large_enough_and_keys_are_unique(self):
         rows = P.load_catalog()
-        minimum = {"genre": 12, "ending": 12, "theme": 30, "setting": 15, "twist": 15, "style": 10}
+        minimum = {"genre": 12, "ending": 12, "theme": 30, "setting": 15, "twist": 15, "style": 10,
+                   "kink": 10, "play": 10, "situation": 8, "character-type": 8, "body": 6,
+                   "outfit": 8, "item": 5}
         for cat, n in minimum.items():
             keys = [r["key"] for r in rows if r["category"] == cat]
             with self.subTest(category=cat):

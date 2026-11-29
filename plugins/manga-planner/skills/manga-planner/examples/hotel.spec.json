@@ -1,0 +1,95 @@
+{
+  "format": "page",
+  "layout": "page-big-ending-5",
+  "genre": "adult",
+  "ending": "wholesome",
+  "color": "full-color",
+  "style_en": "Vibrant full-color anime cel shading with soft warm lighting, adult manga style",
+  "characters": [
+    {
+      "id": "aya",
+      "name": "アヤ",
+      "look_ja": "黒髪のローポニーテール、赤いブレザーのOL",
+      "look_en": "An office woman with black hair in a low ponytail, wearing a red blazer over a white blouse"
+    },
+    {
+      "id": "sota",
+      "name": "ソウタ",
+      "look_ja": "茶髪のショート、白いシャツで袖をまくった男性",
+      "look_en": "A young man with short brown hair and a white shirt with rolled-up sleeves"
+    }
+  ],
+  "panels": [
+    {
+      "role": "ki",
+      "beat_ja": "ホテルの部屋で、2人きりになる",
+      "shot": "full",
+      "angle": "eye-level",
+      "background_en": "A hotel guest room at night with a city skyline through the window and warm lamp light",
+      "cast": [
+        {"id": "aya", "acting_en": "She stands by the desk, blushing and looking away.", "acting_ja": "くしゃっと赤面"},
+        {"id": "sota", "acting_en": "He leans against the door, smiling faintly.", "acting_ja": "軽く微笑む"}
+      ],
+      "balloons": [
+        {"speaker": "aya", "type": "normal", "text": "…もう早いから"}
+      ]
+    },
+    {
+      "role": "sho",
+      "beat_ja": "アヤがブレザーを一枚脱ぐ",
+      "shot": "medium",
+      "angle": "eye-level",
+      "cast": [
+        {"id": "aya", "acting_en": "She slides the blazer off her shoulder, eyes downcast.", "acting_ja": "服を一枚脱ぐ"}
+      ],
+      "balloons": [
+        {"speaker": "aya", "type": "thought", "text": "心臓が…"}
+      ],
+      "sfx": [{"text": "シュッ"}]
+    },
+    {
+      "role": "ten",
+      "beat_ja": "ソウタが目の隠しを取り出す（想定外の展開）",
+      "shot": "medium",
+      "angle": "low",
+      "cast": [
+        {"id": "sota", "acting_en": "He holds up a soft blindfold, grinning.", "acting_ja": "目隠しを出す"},
+        {"id": "aya", "acting_en": "She steps back, surprised.", "acting_ja": "はっと驚く"}
+      ],
+      "balloons": [
+        {"speaker": "aya", "type": "shout", "text": "目を!?"}
+      ]
+    },
+    {
+      "role": "ten",
+      "beat_ja": "暗がりでソウタがアヤを膝に抱く（位置の逆転）",
+      "shot": "closeup",
+      "angle": "eye-level",
+      "background_en": "The dark corner of the room lit only by a bedside lamp",
+      "effects_en": "Radial tension lines behind the couple.",
+      "cast": [
+        {"id": "aya", "acting_en": "Blindfolded, she grips his collar and breathes hard.", "acting_ja": "襟を掴んで息をする"}
+      ],
+      "balloons": [
+        {"speaker": "aya", "type": "thought", "text": "あったかい…"}
+      ],
+      "sfx": [{"text": "ムカムカ"}]
+    },
+    {
+      "role": "ketsu",
+      "beat_ja": "2人が寄り添うクライマックス、そのあと静かに癒やす",
+      "shot": "closeup",
+      "angle": "eye-level",
+      "background_en": "Soft bedding with warm lamplight and a quiet city night outside",
+      "effects_en": "Soft focus glow and radial speed lines around the couple.",
+      "cast": [
+        {"id": "aya", "acting_en": "Her forehead rests on his, eyes closed and face flushed.", "acting_ja": "額を寄せて寄り添う"},
+        {"id": "sota", "acting_en": "He holds her close, looking down at her with a soft smile.", "acting_ja": "そっと包み込む"}
+      ],
+      "balloons": [
+        {"speaker": "aya", "type": "whisper", "text": "…次はゆっくり"}
+      ],
+      "sfx": [{"text": "ハァン…"}]
+    }
+  ]
+}
