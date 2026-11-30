@@ -80,6 +80,6 @@ python3 -I <このスキルのディレクトリ>/scripts/pick.py --category sit
 ## 7. 色・画風・レイアウトの既定値
 
 - **color**: `full-color` が既定（デジタル誌がフルカラー主体のため）。ユーザーがモノクロを指定しなければ、Step 1 でフルカラーを選ぶ
-- **style**: `pick.py --category style --n 3` を引く。フルカラーの画風（anime-color など）を優先して出す
+- **style**: `pick.py --category style --n 3` を引く。フルカラーの画風（anime-color など）を優先して出す。ユーザーが素人アップロード風の3Dレンダ（MMD調）を指定したら `mmd-3d` を選ぶ。一枚絵向きなのでレイアウトは `page-single-1`（§6）に置く
 - **レイアウト**: 1ページなら `page-big-ending-5`（結が大ゴマ）、2ページなら `spread-center-climax-9`（中央見開き）を第1候補にする
 - 形式は 4コマ・8コマでもよいが、行為の山場を見せたい場合は **1ページか2ページ** をおすすめする（コマ数が少ないとクライマックスが細くなる）
