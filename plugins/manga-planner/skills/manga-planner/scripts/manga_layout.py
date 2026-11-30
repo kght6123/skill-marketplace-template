@@ -124,13 +124,15 @@ def titles_of(spec, layout):
     return t
 
 
-def role_errors(roles_spec, roles):
-    """役割の並びを検査してエラー文のリストを返す。"""
+def role_errors(roles_spec, roles, single=False):
+    """役割の並びを検査してエラー文のリストを返す。single（1枚絵）は起承転結の全役割を求めない。"""
     errs = []
     if isinstance(roles_spec, list):
         for i, (want, got) in enumerate(zip(roles_spec, roles)):
             if got != want:
                 errs.append(f"panels[{i}]（{i + 1}コマ目）: role は '{want}'（{ROLE_JA[want]}）にしてください")
+        return errs
+    if single:
         return errs
     order = [KISHOTENKETSU.index(r) for r in roles if r in KISHOTENKETSU]
     if len(order) != len(roles):
@@ -260,7 +262,7 @@ def check(spec, layouts):
 
     valid_panels = [p for p in panels if isinstance(p, dict)]
     if fmt in FORMATS and len(valid_panels) == len(panels) == len(boxes) and boxes:
-        errors.extend(role_errors(FORMATS[fmt]["roles"], [p.get("role") for p in panels]))
+        errors.extend(role_errors(FORMATS[fmt]["roles"], [p.get("role") for p in panels], single=bool(layout.get("single"))))
         warnings.extend(direction_warnings(panels))
         if FORMATS[fmt]["roles"] == "flow":
             for pi in range(len(layout["pages"])):
@@ -283,6 +285,8 @@ def check(spec, layouts):
 def direction_warnings(panels):
     """起承転結の区切りごとに、転の絵が単調でないかを見る。"""
     warnings = []
+    if len(panels) < 2:
+        return warnings
     shots = [(p.get("shot"), p.get("angle", "eye-level")) for p in panels]
     if len(set(shots)) == 1:
         warnings.append("全コマが同じショット・アングルです。転かオチで寄るか角度を変えると単調になりません")
@@ -429,6 +433,9 @@ def canvas_description(fmt, layout, n_titles):
                 "Read the right strip first from top to bottom, then the left strip from top to bottom.")
     if fmt == "page":
         n = len(panel_boxes(layout))
+        if n == 1:
+            return ("A single Japanese manga page filled by one full-bleed panel with no internal borders, "
+                    "drawn as one complete scene.")
         shape = "square " if layout["width"] == layout["height"] else ""
         return (f"A single {shape}Japanese manga page with {n} panels of varied sizes separated by clean white gutters, "
                 "with wider gutters between rows. Panels read right to left within a row, rows top to bottom.")

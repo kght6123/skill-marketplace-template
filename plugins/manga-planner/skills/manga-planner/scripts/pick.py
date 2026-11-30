@@ -5,7 +5,9 @@
   python3 -I pick.py --category genre  --n 4 [--exclude "gag,daily"]
   python3 -I pick.py --layouts --format page --n 3 [--exclude "page-basic-6"] [--square|--no-square]
 
-カテゴリ: genre / ending / theme / setting / twist / style（references/catalog.tsv）
+カテゴリ: genre / ending / theme / setting / twist / style
+         kink / play / situation / character-type / body / outfit / item（R18用）
+         （references/catalog.tsv）
 出力: 1行1候補の TSV
   カタログ:     category, key, ja_name, description, en
   テンプレート: format, key, label_ja, note_ja, コマ数
