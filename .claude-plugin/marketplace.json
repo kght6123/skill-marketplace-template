@@ -96,6 +96,12 @@
       "source": "./plugins/manga-planner",
       "category": "creative",
       "description": "漫画に詳しくない人でも、選択肢を選んでいくだけで日本式の4コマ・8コマ・1ページ・2ページ漫画（起承転結・コマ割り・ショット・台詞・吹き出し）を設計できる対話型スキル。設計書とネーム画像を作り、MOSS-Image 用の Layout 下書きに変換する"
+    },
+    {
+      "name": "syntax-comments",
+      "source": "./plugins/syntax-comments",
+      "category": "development",
+      "description": "PRで足した・変えたコードに1行ずつ構文の意味をコメントで書き、読む順番とよく出る記号の表をまとめた読み方ガイドを付けるスキル。学習中の言語のコードを、PRを読みながら覚えられるようにする"
     }
   ]
 }

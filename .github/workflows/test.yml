@@ -43,3 +43,14 @@ jobs:
         run: |
           D=plugins/manga-planner/skills/manga-planner
           for f in $D/examples/*.spec.json; do python3 -I $D/scripts/manga_layout.py check "$f"; done
+
+  syntax-comments:
+    name: syntax-comments
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: スクリプトのテスト
+        run: python3 -I plugins/syntax-comments/skills/syntax-comments/scripts/test_check_comment_only.py
