@@ -21,6 +21,7 @@ Claude Code / Copilot CLI / Codex CLI / OpenCode に対応した Agent Skills �
 | [character-look-picker](./plugins/character-look-picker/) | AIイラスト（Anima / SDXL / Illustrious / NoobAI / waiANIMA）で描く成人女性キャラの外見（髪色・髪型・目・表情・体型・肌・アクセント）を、Danbooruタグからランダム提案→選ぶかスキップを繰り返すだけで決められる対話型スキル |
 | [outfit-picker](./plugins/outfit-picker/) | AIイラスト（Anima / SDXL / Illustrious / NoobAI / waiANIMA）で描く成人女性キャラの服装を、Danbooruの衣装タグからランダム提案→選ぶかスキップを繰り返すだけで決められる対話型スキル |
 | [manga-planner](./plugins/manga-planner/) | 漫画に詳しくない人でも、選択肢を選んでいくだけで日本式の4コマ・8コマ・1ページ・2ページ漫画（起承転結・コマ割り・ショット・台詞・吹き出し）を設計できる対話型スキル。設計書（spec.json）とネーム画像（SVG）を作り、MOSS-Image 用の Layout 下書きに変換して moss-image-prompt-craft に渡す |
+| [syntax-comments](./plugins/syntax-comments/) | PRで足した・変えたコードに1行ずつ構文の意味をコメントで書き、読む順番とよく出る記号の表をまとめた読み方ガイドを付けるスキル。学習中の言語のコードを、PRを読みながら覚えられるようにする。コメントだけの変更かを確かめるスクリプトつき |
 
 ## インストール方法
 
