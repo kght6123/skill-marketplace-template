@@ -1,7 +1,7 @@
 {
   "name": "syntax-comments",
   "description": "PRで足した・変えたコードに1行ずつ構文の意味をコメントで書き、読む順番とよく出る記号の表をまとめた読み方ガイドを付けるスキル。学習中の言語のコードを、PRを読みながら覚えられるようにする",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": {
     "name": "kght6123",
     "url": "https://github.com/kght6123"
