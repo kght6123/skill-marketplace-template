@@ -1,0 +1,128 @@
+# # から始まる行はコメント。GitHub Actions（YAML）はこの行を無視する。
+# このファイルは「PR に push するたびに、PR の元（base）と最新（head）の Storybook を撮影して見比べ、
+# 見た目の差分を PR の Artifacts タブに載せ、承認用のチェックリストをコメントに書く」手順書。
+# Chromatic のように、変わった画面を 1 つずつ承認してからマージする流れを、GitHub だけで試すためのもの。
+# Artifacts（Pull request artifacts）はプレビュー中の機能。見る人はそれぞれ Feature preview で有効にする必要がある。
+
+# name: はこのワークフローの表示名。
+# 必須にするのはコミットの状態「UI Review」。取り違えないよう、ワークフローとジョブはわざと別の名前にする。
+name: UI Review capture
+
+# on: は「何が起きたら動かすか」。
+on:
+    # pull_request は PR に関する出来事。types: で、どの出来事で動かすかを絞る。
+    pull_request:
+        # [a, b] は YAML の配列（並び）を 1 行で書く書き方。
+        # opened は PR を作った時、synchronize は PR のブランチに push した時、reopened は開き直した時、ready_for_review は下書きを解除した時。
+        types: [opened, synchronize, reopened, ready_for_review]
+
+# permissions: は、このワークフローの GITHUB_TOKEN が持つ権限。必要な分だけ書く。
+permissions:
+    # contents: read はコードを読むだけ。
+    contents: read
+    # pull-requests: write は PR への書き込み（Artifacts の公開に要る）。
+    pull-requests: write
+    # statuses: write はコミットに「UI Review」の状態を付けるのに要る。
+    statuses: write
+    # issues: write は PR へのコメントに要る（PR のコメントは Issue の API で書く）。
+    issues: write
+
+# concurrency: は同時に動かす数の制限。同じ PR の古い実行は、新しい push が来たら止める。
+concurrency:
+    # github.event.pull_request.number は PR の番号。
+    group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+    cancel-in-progress: true
+
+jobs:
+    # ui-review はこの仕事の ID。
+    ui-review:
+        # name: はジョブの表示名（チェック名）。状態「UI Review」と同じ名前だと、必須チェックで取り違えて承認なしでマージできるので変える。
+        name: UI Review capture
+        runs-on: ubuntu-latest
+        # if: で、フォーク（他人が複製したリポジトリ）からの PR では動かさない。
+        # head.repo.full_name は PR のブランチがあるリポジトリ、github.repository はこのリポジトリ。同じときだけ動く。
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        # timeout-minutes: は、この時間を過ぎたら止める（分）。撮影が固まったときの保険。
+        timeout-minutes: 30
+        env:
+            # SHA（コミットの ID）は英数字だけなので、ここで変数にして下の run: から読む。
+            # PR の題名などの「誰でも書ける値」は、run: の中に ${{ }} で直接入れない（コマンドとして動いてしまう危険があるため）。
+            BASE_SHA: ${{ github.event.pull_request.base.sha }}
+            HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+            PR_NUMBER: ${{ github.event.pull_request.number }}
+            # Storybook を作るコマンド。リポジトリに合わせて書き換える（例: pnpm build-storybook）。
+            STORYBOOK_BUILD: npm run build-storybook
+            # 上のコマンドが Storybook を出力するフォルダ。
+            STORYBOOK_OUT: storybook-static
+        steps:
+            # actions/checkout でコードを取り出す。
+            - uses: actions/checkout@v7
+              with:
+                  # ref: で、取り出すコミットを PR の head にする（既定ではマージ用の仮のコミットになるため）。
+                  ref: ${{ github.event.pull_request.head.sha }}
+                  # fetch-depth: 0 は履歴を全部取る。下で base のコミットを別のフォルダに取り出すのに要る。
+                  fetch-depth: 0
+
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: npm
+
+            - name: Install dependencies
+              run: npm ci
+
+            # npx は node_modules に入っているコマンドを動かす。--with-deps は Chromium が動くのに要る OS の部品も入れる。
+            - name: Install Playwright Chromium
+              run: npx playwright install --with-deps chromium
+
+            # head の Storybook を作り、$RUNNER_TEMP（このジョブ用の一時フォルダ）へ移す。
+            # mv は移動するコマンド。"$変数" のように " で囲むと、空白が入っていても 1 つの値として扱う。
+            - name: Build Storybook (head)
+              run: |
+                  # bash -c "文字列" は、文字列を 1 行のシェルコマンドとして動かす。&& や引用符を含む値でも動く。
+                  bash -c "$STORYBOOK_BUILD"
+                  # "$STORYBOOK_OUT" は出力フォルダ。" で囲んで 1 つの値として渡す。
+                  mv "$STORYBOOK_OUT" "$RUNNER_TEMP/sb-head"
+
+            # base のコミットを別のフォルダに取り出し（git worktree）、そこで Storybook を作る。
+            # 失敗しても止めず、base なし（全部「追加」）で続ける。
+            - name: Build Storybook (base)
+              # continue-on-error: true は「この手順が失敗しても、次の手順へ進む」。
+              continue-on-error: true
+              run: |
+                  # set -e は「どれかのコマンドが失敗したら、そこで止める」。
+                  set -e
+                  git worktree add "$RUNNER_TEMP/base" "$BASE_SHA"
+                  # cd はフォルダを移る。
+                  cd "$RUNNER_TEMP/base"
+                  npm ci
+                  # 上と同じく、bash -c で env: のコマンドを動かし、base の Storybook を作る。
+                  bash -c "$STORYBOOK_BUILD"
+                  # 出力フォルダを base 用の場所へ移す。
+                  mv "$STORYBOOK_OUT" "$RUNNER_TEMP/sb-base"
+
+            # 見本を 1 つずつ撮影して見比べる。結果は out/ に出る。
+            - name: Capture and compare stories
+              # ノイズとみなす画素数の上限を変えるときは、次の 2 行のコメントを外す（既定 50）。
+              # env:
+              #     UI_REVIEW_NOISE_PIXELS: '50'
+              run: node scripts/ui-review/capture.mjs --base "$RUNNER_TEMP/sb-base" --head "$RUNNER_TEMP/sb-head" --out out
+
+            # チェックリストのコメント・Artifacts・状態表示をまとめて更新する。
+            - name: Publish checklist, artifact and status
+              env:
+                  # secrets.GITHUB_TOKEN は、このワークフロー用に GitHub が自動で用意する鍵。上の permissions の権限を持つ。
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              run: node scripts/ui-review/checklist.mjs publish --report out/report.json --pr "$PR_NUMBER" --head "$HEAD_SHA" --html out/report.html
+
+            # Artifacts タブが見られない人のための控え。Actions の画面から zip で取り出せる。
+            - name: Save report
+              # always() は前の手順が失敗しても動かす。
+              if: always()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: ui-review-report
+                  path: out/
+                  # if-no-files-found: ignore は「ファイルが無くても失敗にしない」。
+                  if-no-files-found: ignore
+                  retention-days: 7

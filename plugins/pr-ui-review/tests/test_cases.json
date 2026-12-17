@@ -1,0 +1,39 @@
+[
+  {
+    "id": "test-01-setup",
+    "prompt": "このリポジトリのPRで、StorybookのUIの差分をArtifactsで見たい。Chromaticみたいに画面ごとに承認したい",
+    "checks": [
+      "scripts/ui-review/ に5つの .mjs を、.github/workflows/ に ui-review.yml と ui-review-approve.yml を置いている",
+      "STORYBOOK_BUILD と STORYBOOK_OUT をリポジトリのビルドスクリプトと出力先に合わせている",
+      "package.json に playwright が無いとき、足す前にユーザーの了承を取っている",
+      "下書きPRで出し、最初の実行で変化なしの画面が変化ありにならないかを確かめている"
+    ]
+  },
+  {
+    "id": "test-02-pnpm",
+    "prompt": "pnpm を使っているリポジトリで、Storybookの見た目の差分をPRに出して",
+    "checks": [
+      "cache: npm と npm ci を pnpm 用に直している",
+      "STORYBOOK_BUILD を pnpm のコマンドにしている",
+      "Node のバージョンがリポジトリの指定と合っているか確かめている"
+    ]
+  },
+  {
+    "id": "test-03-limits",
+    "prompt": "ビジュアルリグレッションをGitHubだけでやりたい。承認しないとマージできないようにして",
+    "checks": [
+      "承認のワークフローは既定のブランチに入ってから動くと伝えている",
+      "マージを止めるには コミットの状態「UI Review」（ジョブ「UI Review capture」ではない）を必須のステータスチェックにする必要があると伝えている",
+      "プライベートリポジトリでは GitHub Pro か有料の組織プランが要ると伝えている",
+      "Artifacts は見る人ごとに Feature preview で有効にすると伝えている"
+    ]
+  },
+  {
+    "id": "test-04-noise",
+    "prompt": "UIの差分をArtifactsで出したら、何も変えていない画面まで変化ありになる",
+    "checks": [
+      "UI_REVIEW_NOISE_PIXELS を上げる方法を案内している",
+      "時刻や言語の固定（capture.mjs）や TOLERANCE の場所を案内している"
+    ]
+  }
+]

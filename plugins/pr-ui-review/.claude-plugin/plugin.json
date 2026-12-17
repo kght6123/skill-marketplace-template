@@ -1,0 +1,9 @@
+{
+  "name": "pr-ui-review",
+  "description": "PRのStorybookの見た目の差分を、GitHubのPull request artifactsに載せ、Chromaticのように画面ごとにチェックを付けて承認できるようにするスキル。撮影・比較・チェックリストのスクリプトとワークフローのひな形つき",
+  "version": "1.0.0",
+  "author": {
+    "name": "kght6123",
+    "url": "https://github.com/kght6123"
+  }
+}
