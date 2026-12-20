@@ -523,7 +523,7 @@ def panel_items(n, pl):
 
 H3_PIXELS = 4096 * 4096        # minimax-h3-image-prompt-craft の推奨（16MP）
 H3_RATIO_MIN, H3_RATIO_MAX = 1 / 3, 3
-H3_TOKEN_LIMIT = 4096          # 公式 API: プロンプトは先頭の約 4096 トークンだけ使われる
+H3_TOKEN_LIMIT = 4096          # 公式 API: T2I（disable_prompt_enhanced=true）では先頭の約 4096 トークンだけ使われる
 H3_SOFT_TOKENS = 3600          # 見積もりの誤差を見込んだ目安
 H3_MAX_CHARS = 32000           # 公式 API: prompt は 32,000 字まで
 H3_MAX_REFS = 16               # 参照画像の上限
@@ -796,8 +796,12 @@ def h3_warnings(spec, layouts, base_dir=None):
     warnings = []
     tokens = h3_estimate_tokens(prompt)
     if tokens > H3_SOFT_TOKENS:
-        warnings.append(f"H3-Image のプロンプトが約 {tokens} トークンあります（見積もり）。先頭の約 {H3_TOKEN_LIMIT} "
-                        "トークンより後ろは切られるので、acting_en や background_en を短くすると安全です")
+        if h3_refs(spec):
+            warnings.append(f"H3-Image のプロンプトが約 {tokens} トークンあります（見積もり）。参照画像つき（Edit）の上限は"
+                            "公式に書かれていませんが、長いプロンプトは崩れやすいので、acting_en や background_en を短くすると安全です")
+        else:
+            warnings.append(f"H3-Image のプロンプトが約 {tokens} トークンあります（見積もり）。先頭の約 {H3_TOKEN_LIMIT} "
+                            "トークンより後ろは切られるので、acting_en や background_en を短くすると安全です")
     if len(prompt) > H3_MAX_CHARS:
         warnings.append(f"H3-Image のプロンプトが {len(prompt)} 字あります。MiniMax API は {H3_MAX_CHARS} 字を超えると受け付けません")
     base = Path(base_dir) if base_dir else Path(".")
@@ -811,6 +815,10 @@ def h3_warnings(spec, layouts, base_dir=None):
         if size is None:
             if not path.exists():
                 warnings.append(f"{who}: ref_image '{ref}' が見つかりません。ComfyUI の input フォルダからのパスなら、このままで構いません")
+            else:
+                warnings.append(f"{who}: ref_image '{ref}' の大きさを読めませんでした（調べられるのは PNG と JPEG だけです）。"
+                                f"1辺 {H3_REF_MIN}〜{H3_REF_MAX} px、長辺:短辺 {H3_REF_RATIO}:1 まで、"
+                                f"短辺 {H3_REF_SHORT} px 以上かを手で確かめてください")
             continue
         w, h = size
         short, long_ = min(w, h), max(w, h)

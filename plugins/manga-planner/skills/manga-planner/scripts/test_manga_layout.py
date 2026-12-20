@@ -524,6 +524,17 @@ class H3ImageTests(unittest.TestCase):
         self.assertEqual(len(warns), 2)
         self.assertIn(str(M.H3_MAX_CHARS), warns[1])
 
+    def test_token_warning_wording_depends_on_mode(self):
+        spec = load_example()
+        spec["panels"][0]["background_en"] = "猫" * 4000
+        warns = M.h3_warnings(spec, self.layouts)
+        self.assertIn("切られる", warns[0])  # T2I は公式どおり「切られる」
+        spec["characters"][0]["ref_image"] = "missing.png"
+        warns = [w for w in M.h3_warnings(spec, self.layouts) if "トークン" in w]
+        self.assertEqual(len(warns), 1)
+        self.assertIn("Edit", warns[0])  # Edit は上限が書かれていない
+        self.assertNotIn("切られる", warns[0])
+
     def test_reference_image_size_checks(self):
         import struct, tempfile, zlib
 
@@ -563,6 +574,11 @@ class H3ImageTests(unittest.TestCase):
             warns = M.h3_warnings(spec, self.layouts, d)
             self.assertEqual(len(warns), 1)
             self.assertIn("見つかりません", warns[0])
+            spec["characters"][0]["ref_image"] = "note.txt"  # WebP・HEIC など、大きさを読めない形式
+            warns = M.h3_warnings(spec, self.layouts, d)
+            self.assertEqual(len(warns), 1)
+            self.assertIn("大きさを読めませんでした", warns[0])
+            self.assertIn("手で確かめてください", warns[0])
 
             # CLI は spec のあるフォルダから ref_image を探す
             import contextlib, io
