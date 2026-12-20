@@ -13,6 +13,7 @@
 """
 import argparse
 import json
+# import は別のファイル（モジュール）を読み込む。struct は、バイト列と数を変換する標準ライブラリ。
 import struct
 import sys
 from html import escape
@@ -521,8 +522,13 @@ def panel_items(n, pl):
 
 # ---------------------------------------------------------------- H3-Image プロンプト
 
+# 名前 = 値 は代入。大文字だけの名前は「変えない値（定数）」という慣習。* はかけ算。
+# 行の途中の # から行末まではコメントで、実行されない。
 H3_PIXELS = 4096 * 4096        # minimax-h3-image-prompt-craft の推奨（16MP）
+# a, b = x, y は、右の値を左の名前に順に入れる（一度に2つ代入）。
+# / は割り算で、結果は小数（float）になる。
 H3_RATIO_MIN, H3_RATIO_MAX = 1 / 3, 3
+# ここから下も同じ形の代入（定数）が続く。
 H3_TOKEN_LIMIT = 4096          # 公式 API: T2I（disable_prompt_enhanced=true）では先頭の約 4096 トークンだけ使われる
 H3_SOFT_TOKENS = 3600          # 見積もりの誤差を見込んだ目安
 H3_MAX_CHARS = 32000           # 公式 API: prompt は 32,000 字まで
@@ -530,8 +536,10 @@ H3_MAX_REFS = 16               # 参照画像の上限
 H3_REF_MIN, H3_REF_MAX = 128, 8192   # 公式 API: 参照画像の1辺
 H3_REF_RATIO = 4               # 公式 API: 参照画像の長辺:短辺は 4:1 まで
 H3_REF_SHORT, H3_REF_SHORT_ID = 1024, 2048  # ComfyUI チュートリアル: 短辺の目安（顔を似せたいなら 2048）
+# { キー: 値, ... } は辞書（キーから値を引く表）。H3_GRID["yonkoma"] のように [キー] で値を取り出す。
 H3_GRID = {"yonkoma": "4 rows and 1 column", "hachikoma": "4 rows and 2 columns"}  # 公式: 格子は行と列で書く
 
+# 辞書は { の後で改行して、1行に1組ずつ書いてもよい。最後の } で閉じる。
 BALLOON_H3 = {
     "normal": "a white oval speech bubble with a thin black outline",
     "whisper": "a small white speech bubble with a dotted outline for whispering",
@@ -541,25 +549,47 @@ BALLOON_H3 = {
 }
 
 
+# def は関数の定義。( ) の中が引数で、: の後ろの字下げした行が中身。
+# すぐ下の """...""" はドキュメント文字列（docstring）。関数の説明で、help() などで読める。
 def ratio_label(w, h):
     """幅:高さを短い整数比で返す。きれいに割れなければ近い小さな比に「約」を付ける。"""
+    # 関数の中でも import できる。from A import B は、A の中の B だけを取り込み、B と短く書けるようにする。
+    # gcd は最大公約数を返す関数。
     from math import gcd
     g = gcd(w, h)
+    # // は割り算の商（小数点以下を切り捨てた整数）。
     a, b = w // g, h // g
+    # if 条件: は、条件が真のときだけ字下げした行を動かす。max は一番大きい値を返す。<= は「以下」。
     if max(a, b) <= 32:
+        # return は値を返して関数を抜ける。f"..." は f文字列で、{ } の中の式の値を埋め込む。
         return f"{a}:{b}"
     r = w / h
+    # min(並び, key=関数) は、関数で測った値が一番小さい要素を返す。key= のように名前を付けて渡す引数をキーワード引数という。
+    # ((x, y) for x in ... for y in ...) はジェネレータ式。for を2つ重ねて、x と y のすべての組を順に作る。
+    # (x, y) はタプル（変えられない並び）。range(1, 11) は 1 から 10 まで（終わりの 11 は含まない）。
+    # lambda t: 式 は名前のない小さな関数。t[0] は t の 0 番目（最初）の要素。abs は絶対値。
     best = min(((x, y) for x in range(1, 11) for y in range(1, 11)), key=lambda t: abs(t[0] / t[1] - r))
     return f"約 {best[0]}:{best[1]}"
 
 
 def h3_size_errors(layout_id, layout, layouts):
     """H3-Image の縦横比（1:3〜3:1）に入らないテンプレートならエラー文を返す。"""
+    # layout["width"] は、辞書 layout からキー "width" の値を取り出す。
     r = layout["width"] / layout["height"]
+    # a <= r <= b のように比べる式はつなげて書ける。「a <= r かつ r <= b」と同じ。
     if H3_RATIO_MIN <= r <= H3_RATIO_MAX:
+        # [] は空のリスト（変えられる並び）。
         return []
+    # [式 for k, v in ... if 条件] はリスト内包表記。条件に合う要素だけで新しいリストを作る。
+    # .items() は辞書の (キー, 値) の組を順に返す。k, v で2つに分けて受け取る。
+    # .get("generated") は、キーが無ければ None を返す（[ ] だとエラーになる）。
+    # not は真偽を逆にする。and は「両方とも真なら真」。
+    # ( ) や [ ] の中なら、式の途中で改行してよい。
     near = [k for k, v in layouts.items() if v["format"] == layout["format"] and not v.get("generated")
             and H3_RATIO_MIN <= v["width"] / v["height"] <= H3_RATIO_MAX]
+    # 文字列を2つ並べると、間に + が無くても1つにつながる。ここでは長い文を2行に分けるために使う。
+    # f"..." の { } の中の文字列は、外側と違う ' で囲む（同じ " は Python 3.12 より前では使えない）。
+    # ', '.join(near) は near の要素を ", " でつないだ文字列。A or B は、A が空なら B になる。
     return [f"spec: layout '{layout_id}' は縦横比 {ratio_label(layout['width'], layout['height'])} で、"
             f"H3-Image の 1:3〜3:1 に入りません（候補: {', '.join(near) or 'なし'}）"]
 
@@ -568,28 +598,40 @@ def h3_size(layout):
     """テンプレートの縦横比のまま約16MP・両辺32の倍数。折り目があれば幅を64の倍数にして左右を同じ幅にする。"""
     w, h = layout["width"], layout["height"]
     r = w / h
+    # ** はべき乗。** 0.5 は平方根。
     H = (H3_PIXELS / r) ** 0.5
+    # x if 条件 else y は、条件が真なら x、偽なら y になる式。
+    # get の結果が None（キーが無い）なら、偽として扱われる。
     wstep = 64 if layout.get("fold") else 32
+    # return a, b のように , で区切ると、タプル (a, b) を返す。
+    # round は四捨五入して整数にする（ちょうど .5 のときは偶数のほうに丸める）。
     return round(H * r / wstep) * wstep, round(H / 32) * 32
 
 
 def where_en(box, area):
     """area（ページの範囲）の中で box がどこにあり、どれくらいの大きさかを英語で返す。"""
+    # area は4つの値のタプル。左に名前を4つ並べると、順に分けて受け取る（アンパック）。
     ax0, ay0, ax1, ay1 = area
     x0, y0, x1, y1 = box
     wf, hf = (x1 - x0) / (ax1 - ax0), (y1 - y0) / (ay1 - ay0)
     cx, cy = ((x0 + x1) / 2 - ax0) / (ax1 - ax0), ((y0 + y1) / 2 - ay0) / (ay1 - ay0)
+    # if と else: を組にすると、条件が偽のときは else: の下を動かす。> は「より大きい」。
     if hf > 0.8:
         v = ""
     else:
+        # x if A else y if B else z は条件をつなげた形。左から順に調べ、最初に真になったところの値になる。
         v = ("top" if cy < 0.2 else "upper" if cy < 0.4 else "middle" if cy < 0.6
              else "lower" if cy < 0.8 else "bottom")
     if wf > 0.8:
+        # in は「並びの中にあるか」。("top", "middle", "bottom") はタプル。
         part = v if v in ("top", "middle", "bottom") else f"{v} part"
+        # 空の文字列 "" は偽として扱われる。v が空なら else の後ろの値になる。
         pos = f"across the full width at the {part}" if v else "filling the whole area"
     else:
+        # if else の式は ( ) で囲むと入れ子にできる。
         hpos = "right" if cx > 0.6 else ("left" if cx < 0.4 else "center")
         pos = f"at the {v} {hpos}" if v else f"at the {hpos}, running the full height"
+    # f文字列の { } には、計算や関数の呼び出し（round(wf * 100)）も書ける。
     return f"{pos}, about {round(wf * 100)}% of the width and {round(hf * 100)}% of the height"
 
 
@@ -601,109 +643,149 @@ def in_panel_en(box, panel):
     cy = ((y0 + y1) / 2 - py0) / (py1 - py0)
     h = "right" if cx > 0.6 else ("left" if cx < 0.4 else "center")
     v = "upper" if cy < 0.4 else ("lower" if cy > 0.6 else "middle")
+    # == は「等しいか」を比べる（= は代入）。
     return f"{h} side of the panel" if v == "middle" else f"{v} {h} of the panel"
 
 
 def page_areas(layout):
     """ページごとの範囲。2ページは右半分が1ページ目。"""
     W, H = layout["width"], layout["height"]
+    # if の条件に値をそのまま書くと、None・0・空なら偽、それ以外は真として扱われる。
     if layout.get("fold"):
+        # [(...), (...)] はタプルを並べたリスト。
         return [(W // 2, 0, W, H), (0, 0, W // 2, H)]
     return [(0, 0, W, H)]
 
 
 def quote(text):
     """画面に出る文字を引用符で囲む。改行があれば行ごとに囲み、行の順を言葉で伝える。"""
+    # .split("\n") は、文字列を改行で区切ってリストにする。\n は改行を表す書き方。
     lines = text.split("\n")
+    # len は長さ（要素の数）。
     if len(lines) == 1:
+        # ' で囲んだ f文字列。中の " は、そのまま文字として出る。
         return f'"{text}"'
+    # ", then ".join(...) は ", then " で要素をつなぐ。join の ( ) にはジェネレータ式をそのまま渡せる。
+    # 文字列どうしの + は、つなげる。
     return f"in {len(lines)} lines: " + ", then ".join(f'"{s}"' for s in lines)
 
 
 def h3_refs(spec):
     """参照画像（characters[].ref_image）を渡す順に返す。[(Picture番号, character), …]"""
+    # リスト内包表記（2回目）。ref_image があるキャラだけを集める。
     refs = [c for c in spec["characters"] if c.get("ref_image")]
+    # enumerate は (番号, 要素) の組を 0 から順に返す。k + 1 で 1 から数える。
     return [(k + 1, c) for k, c in enumerate(refs)]
 
 
 def h3image_prompt(spec, layouts):
     """MiniMax-H3-Image 用の英文プロンプトを返す。(prompt, (width, height), refs)"""
+    # [ ] を重ねて、spec の "layout" の値をキーにして layouts から引く。
     layout = layouts[spec["layout"]]
     placed = place(spec, layout)
     titles = titles_of(spec, layout)
+    # .get(キー, 既定値) は、キーが無ければ既定値を返す。
     color = spec.get("color", "monochrome")
     refs = h3_refs(spec)
+    # {キー: 値 for ...} は辞書内包表記。キャラの id から "<Subject 1>" などを引く表を作る。
     subject = {c["id"]: f"<Subject {n}>" for n, c in refs}
     areas = page_areas(layout)
+    # set は集合（重なりのない値の集まり）。in で「含むか」を速く調べられる。
     spans = set(spanning_panels(layout))
 
+    # 関数の中にも def で関数を作れる。中の関数は、外の関数の名前（spec や subject）をそのまま使える。
     def who(cid):
+        # next(ジェネレータ式) は、条件に合う最初の1つを返す。見つからないと StopIteration というエラーになる。
         c = next(c for c in spec["characters"] if c["id"] == cid)
+        # .rstrip(".") は右端の "." を取り除く。A or B（2回目）: A が None なら B。
         return subject.get(cid) or c["look_en"].rstrip(".")
 
     paras = []
     # 1. 参照の定義と関係（参照画像があるときだけ。H3 の Edit の書き方）
+    # 空のリストは偽、要素があれば真。
     if refs:
+        # _ は「使わない値」を受け取る名前の慣習。(n, c) の c を使わないので _ にしている。
         defs = " ".join(f"The character in <Picture {n}> is <Subject {n}>." for n, _ in refs)
+        # 関数の ( ) の中で改行してよい。2行の文字列はつながって1つになる（2回目）。
         rel = " ".join(
             f"<Subject {n}> is partially preserved; their face, hairstyle, hair color and outfit remain "
             f"while their pose, expression, scale and placement change in each panel." for n, _ in refs)
+        # .append(x) は、リストの最後に x を足す。
         paras.append(f"{defs} The target image is a new Japanese manga artwork featuring the referenced characters. {rel}")
 
     # 2. 何の画像か・全体のレイアウト（格子なら行と列の数も書く）
     head = canvas_description(spec["format"], layout, len(titles))
+    # キーが無ければ None（2回目）。
     grid = H3_GRID.get(spec["format"])
     if spec["format"] == "yonkoma" and layout["width"] > layout["height"]:
         grid = "1 row and 4 columns"
+    # None は偽として扱われる。
     if grid:
+        # a += b は a = a + b の短い書き方。文字列ならつなげる。
         head += f" The panels are laid out as {grid}."
     if titles:
         slots = title_slots(layout)
         tt = []
+        # for 名前 in 並び: は、並びの要素を1つずつ取り出して、字下げした行をくり返す。
+        # zip(a, b) は a と b を先頭から1つずつ組にする。(pi, box), t のように入れ子で分けて受け取れる。
         for (pi, box), t in zip(slots, titles):
             if spec["format"] == "hachikoma":
+                # box[0] はタプルの最初の値（左端の x）。( ) の中は if else の式（2回目）。
                 at = "at the top of the " + ("right" if box[0] > layout["width"] / 2 else "left") + " strip"
             else:
+                # .split(",")[0] は "," で区切った最初の部分。メソッドの結果に、そのまま [ ] を続けられる。
                 at = where_en(box, areas[pi]).split(",")[0]
             tt.append(f"the title {quote(t)} in bold black lettering {at}")
         head += " The page shows " + " and ".join(tt) + ", with no backing panel."
     paras.append(head)
 
     # 3. 画風・色・キャラ
+    # not in は「含まれないか」。辞書に in を使うと、キーを調べる。
     others = [c for c in spec["characters"] if c["id"] not in subject]
     looks = "; ".join(c["look_en"].rstrip(".") for c in others)
+    # ( ) で囲んだ2行の f文字列をつなぐ。{ } の中で .rstrip を呼んだり、if else の式を書いたりしている。
     style = (f"{spec['style_en'].rstrip('.')}. "
              f"{'Black and white ink with gray screentone' if color == 'monochrome' else 'Full color'}. ")
     if looks:
         style += f"Each character keeps the same design in every panel: {looks}."
     else:
         style += "Each character keeps the same design in every panel."
+    # .strip() は両端の空白を取り除く。
     paras.append(style.strip())
 
     # 4. コマごと（読む順）
+    # for（2回目）: placed のコマを、読む順に1つずつ取り出す。
     for pl in placed:
         p = pl["panel"]
         n = pl["index"] + 1
+        # 集合 spans に入っているか（2ページにまたがるコマか）。
         if pl["index"] in spans:
             full = where_en(pl["bbox"], (0, 0, layout["width"], layout["height"]))
+            # .replace(A, B, 1) は、最初の1つだけ A を B に置きかえる（3つ目の引数は回数）。
+            # .startswith(A) は A で始まるか。
             place_txt = (full.replace("across the full width", "across both pages over the center fold", 1)
                          if full.startswith("across the full width") else "over the center fold " + full)
         else:
             place_txt = where_en(pl["bbox"], areas[pl["page"]])
             page_txt = f" of page {pl['page'] + 1}" if len(areas) > 1 else ""
             place_txt = place_txt.replace(",", page_txt + ",", 1)
+        # ROLE_EN[p['role']] のように、[ ] の中に別の辞書の値を書いて引ける。
         s = (f"Panel {n} ({ROLE_EN[p['role']]}) sits {place_txt}. It is a rectangular panel with a thick black border, "
              f"framed as a {SHOT_EN[p['shot']]}, {ANGLE_EN[p.get('angle', 'eye-level')]}.")
+        # ( , ) のタプルを for でくり返す。
         for extra in (p.get("background_en"), p.get("effects_en")):
             if extra:
                 s += " " + extra.rstrip(".") + "."
         for f in pl["figures"]:
             side = f" on the {f['side']} side" if f["side"] else ""
+            # f["member"]["id"] は [ ] を重ねて、入れ子の辞書の奥の値を取る。
             name = who(f["member"]["id"])
+            # name[0] は最初の1字、name[1:] は2字目から最後まで（スライス）。.upper() は大文字にする。
             s += f" {name[0].upper()}{name[1:]} appears{side}, {f['member']['acting_en'].rstrip('.')}."
         for bl in pl["balloons"]:
             b = bl["balloon"]
             btype = b.get("type", "normal")
+            # elif は「そうでなく、もしこの条件なら」。if の後に何個でも続けられる。
             if btype == "narration":
                 tail = ""
             elif bl["speaker_side"]:
@@ -713,8 +795,10 @@ def h3image_prompt(spec, layouts):
             s += (f" At the {in_panel_en(bl['bbox'], pl['bbox'])}, {BALLOON_H3[btype]}{tail} "
                   f"contains the Japanese manga lettering {quote(b['text'])}.")
         for sx in pl["sfx"]:
+            # (A or B) で caption_en が無ければ既定の文を使い、その結果に .rstrip を続ける。
             how = (sx["sfx"].get("caption_en") or "bold hand-drawn Japanese lettering, slightly tilted, "
                    "with no bubble").rstrip(".")
+            # .lower() は小文字にする。
             s += (f" At the {in_panel_en(sx['bbox'], pl['bbox'])}, the sound effect {quote(sx['sfx']['text'])} "
                   f"appears as {how[0].lower()}{how[1:]}.")
         paras.append(s)
@@ -724,6 +808,7 @@ def h3image_prompt(spec, layouts):
                  "the image contains no other text, letters, numbers or panel numbers.")
     # 参照画像があるとき（Edit）は公式の書き方どおり1段落にする
     if refs:
+        # 3つの値をタプルで返す（2回目）。改行を空白に置きかえてから、" " でつないで1段落にする。
         return " ".join(x.replace("\n", " ") for x in paras), h3_size(layout), refs
     return "\n\n".join(paras), h3_size(layout), refs
 
@@ -731,8 +816,11 @@ def h3image_prompt(spec, layouts):
 def h3_errors(spec, layouts):
     """H3-Image に変換するときだけの検査。"""
     errors = h3_size_errors(spec["layout"], layouts[spec["layout"]], layouts)
+    # enumerate（2回目）: 番号 i と要素 c を受け取る。
     for i, c in enumerate(spec["characters"]):
         ref = c.get("ref_image")
+        # is not None は「None ではないか」。None と比べるときは == ではなく is を使う慣習。
+        # isinstance(x, str) は x が文字列か調べる。
         if ref is not None and not (isinstance(ref, str) and ref):
             errors.append(f"characters[{i}]: ref_image は画像ファイルのパス（文字列）にしてください")
     if len(h3_refs(spec)) > H3_MAX_REFS:
@@ -742,33 +830,53 @@ def h3_errors(spec, layouts):
 
 def h3_estimate_tokens(text):
     """トークン数の見積もり。ASCII は4字で1トークン、日本語など ASCII 以外は1字1トークンと数え、切り上げる。"""
+    # sum(1 for ...) は、条件に合うたびに 1 を足して数を数える。
+    # ord(ch) は文字の番号（Unicode のコードポイント）。128 未満が ASCII。
     n_ascii = sum(1 for ch in text if ord(ch) < 128)
+    # -(-a // b) は a / b の切り上げ。// は小さいほうへ切り捨てるので、符号を2回変えると切り上げになる。
     return -(-n_ascii // 4) + (len(text) - n_ascii)
 
 
 def image_size(path):
     """PNG・JPEG の (幅, 高さ) を返す。見つからない・読めない・ほかの形式なら None。"""
+    # try: の中でエラー（例外）が起きると、下の except: に飛ぶ。
     try:
+        # with 式 as f: は、ブロックを抜けると自動で後かたづけ（ここではファイルを閉じる）をする。
+        # open(path, "rb") は、ファイルをバイナリ（バイト列）で読むために開く。
         with open(path, "rb") as f:
+            # .read(24) は24バイト読む。結果はバイト列（bytes）。
             head = f.read(24)
+            # b"..." はバイト列の書き方。\x89 は16進で 89 の1バイト。\r と \n は改行に使う制御文字。
+            # head[:8] は先頭から8バイト、head[12:16] は 12〜15 バイト目（スライス。終わりの番号は含まない）。
             if head[:8] == b"\x89PNG\r\n\x1a\n" and head[12:16] == b"IHDR":
+                # struct.unpack(形式, バイト列) は、バイト列を数に変えてタプルで返す。
+                # ">II" の > は大きい桁が先（ビッグエンディアン）、I は4バイトの符号なし整数。I が2つで2つの数。
                 w, h = struct.unpack(">II", head[16:24])
+                # 0 は偽なので、w と h がどちらも 0 でないときだけ (w, h) を返す。
                 return (w, h) if w and h else None
+            # != は「等しくないか」。
             if head[:2] != b"\xff\xd8":
                 return None
+            # .seek(2) は、読む位置をファイルの先頭から2バイト目に移す。
             f.seek(2)
+            # while 条件: は、条件が真のあいだくり返す。while True: は return などで抜けるまで続く。
             while True:  # JPEG はマーカーを順にたどって SOF（大きさの入った区切り）を探す
                 c = f.read(1)
+                # 空のバイト列（ファイルの終わり）は偽。not c で「もう読めない」を調べる。
                 if not c:
                     return None
                 if c != b"\xff":
+                    # continue は、くり返しの残りを飛ばして次の回へ進む。
                     continue
                 m = f.read(1)
+                # while（2回目）: \xff が続くあいだ読み飛ばす。
                 while m == b"\xff":
                     m = f.read(1)
                 if not m:
                     return None
+                # バイト列に [0] を付けると、その1バイトが整数（0〜255）で取れる。
                 m = m[0]
+                # 0x01 のように 0x で始まる数は16進数。
                 if m in (0x01, 0xD8) or 0xD0 <= m <= 0xD7:  # 長さを持たないマーカー
                     continue
                 if m in (0xD9, 0xDA):  # 画像の終わり・画像データの始まり。SOF がなかった
@@ -776,27 +884,35 @@ def image_size(path):
                 seg = f.read(2)
                 if len(seg) < 2:
                     return None
+                # H は2バイトの符号なし整数。unpack はタプルを返すので、[0] で中の数を取る。
                 n = struct.unpack(">H", seg)[0]
                 if 0xC0 <= m <= 0xCF and m not in (0xC4, 0xC8, 0xCC):  # SOF0〜SOF15（DHT・JPG・DAC を除く）
                     data = f.read(5)
                     if len(data) < 5:
                         return None
+                    # data[1:5] は 1〜4 バイト目。H が2つで、高さ・幅の順に2つの数を取る。
                     h, w = struct.unpack(">HH", data[1:5])
                     return (w, h) if w and h else None
                 if n < 2:
                     return None
+                # .seek の2つ目の引数 1 は、「今の位置から」進めるという意味。
                 f.seek(n - 2, 1)
+    # except (A, B): は、A か B のエラーが起きたときに動く。OSError はファイルを開く・読むときのエラー。
     except (OSError, ValueError):
         return None
 
 
+# base_dir=None は既定値つきの引数。呼ぶときに省くと None になる。
 def h3_warnings(spec, layouts, base_dir=None):
     """H3-Image に変換するときの注意。base_dir は ref_image の相対パスの基準（spec のあるフォルダ）。"""
+    # 3つ返ってくるうち、prompt だけ使う。残りは _ で受けて使わない（2回目）。
     prompt, _, _ = h3image_prompt(spec, layouts)
     warnings = []
     tokens = h3_estimate_tokens(prompt)
     if tokens > H3_SOFT_TOKENS:
+        # 参照画像のリストが空でなければ真（参照画像つき＝Edit）。
         if h3_refs(spec):
+            # ( ) の中で2行の文字列をつなぐ。1行目は f文字列、2行目は { } の無いふつうの文字列。
             warnings.append(f"H3-Image のプロンプトが約 {tokens} トークンあります（見積もり）。参照画像つき（Edit）の上限は"
                             "公式に書かれていませんが、長いプロンプトは崩れやすいので、acting_en や background_en を短くすると安全です")
         else:
@@ -804,15 +920,20 @@ def h3_warnings(spec, layouts, base_dir=None):
                             "トークンより後ろは切られるので、acting_en や background_en を短くすると安全です")
     if len(prompt) > H3_MAX_CHARS:
         warnings.append(f"H3-Image のプロンプトが {len(prompt)} 字あります。MiniMax API は {H3_MAX_CHARS} 字を超えると受け付けません")
+    # Path(...) はファイルのパスを表す型（pathlib）。base_dir が無ければ今のフォルダ "." にする。
     base = Path(base_dir) if base_dir else Path(".")
     for i, c in enumerate(spec["characters"]):
         ref = c.get("ref_image")
+        # continue（2回目）: ref_image が無いキャラは飛ばす。
         if not ref:
             continue
         who = f"characters[{i}]（{c['name']}）"
+        # Path に / を使うと、パスをつなげる（割り算ではない）。
         path = base / ref
         size = image_size(path)
+        # is None は「None か」を調べる。
         if size is None:
+            # .exists() は、そのパスにファイルやフォルダがあるか。
             if not path.exists():
                 warnings.append(f"{who}: ref_image '{ref}' が見つかりません。ComfyUI の input フォルダからのパスなら、このままで構いません")
             else:
@@ -821,10 +942,13 @@ def h3_warnings(spec, layouts, base_dir=None):
                                 f"短辺 {H3_REF_SHORT} px 以上かを手で確かめてください")
             continue
         w, h = size
+        # long_ の最後の _ は名前の一部（ほかの名前と区別するための慣習）。min と max で短い辺と長い辺を出す。
         short, long_ = min(w, h), max(w, h)
+        # or（2回目）: どちらかが真なら真。
         if short < H3_REF_MIN or long_ > H3_REF_MAX:
             warnings.append(f"{who}: 参照画像が {w}x{h} です。MiniMax API は1辺 {H3_REF_MIN}〜{H3_REF_MAX} px までです")
         if long_ > H3_REF_RATIO * short:
+            # {long_ / short:.1f} の : の後ろは書式。.1f は小数点以下1桁で表す。
             warnings.append(f"{who}: 参照画像の長辺:短辺が {long_ / short:.1f}:1 です。MiniMax API は {H3_REF_RATIO}:1 までです")
         if short < H3_REF_SHORT:
             warnings.append(f"{who}: 参照画像の短辺が {short} px です。{H3_REF_SHORT} px 以上"
@@ -834,8 +958,10 @@ def h3_warnings(spec, layouts, base_dir=None):
 
 def h3image_markdown(spec, layouts):
     """minimax-h3-image-prompt-craft の出力形式（コードブロック＋比＋推奨サイズ）。"""
+    # 形を合わせれば、入れ子のタプルもそのまま分けて受け取れる。
     prompt, (w, h), refs = h3image_prompt(spec, layouts)
     layout = layouts[spec["layout"]]
+    # リストの [ ] の中でも改行してよい。
     lines = ["```text", prompt, "```", "",
              f"Aspect ratio: {ratio_label(layout['width'], layout['height'])}",
              f"推奨サイズ: {w}x{h}"]
@@ -966,6 +1092,7 @@ def panel_svg(pl):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    # add_argument はコマンドラインの引数を登録する。choices= に並べた値だけを受け付ける（"h3image" を足した）。
     ap.add_argument("command", choices=["check", "preview", "moss", "h3image"])
     ap.add_argument("spec")
     ap.add_argument("--output", "-o")
@@ -975,9 +1102,12 @@ def main(argv=None):
         spec = json.load(f)
     layouts = load_layouts()
     errors, warnings = check(spec, layouts)
+    # not errors は「エラーのリストが空なら」。h3image のときだけ、H3-Image 用の検査を足す。
     if args.command == "h3image" and not errors:
+        # .extend(リスト) は、リストの要素をまとめて最後に足す（append は1つだけ足す）。
         errors.extend(h3_errors(spec, layouts))
         if not errors:
+            # Path(args.spec).parent は spec.json のあるフォルダ。ref_image の相対パスをそこから探す。
             warnings.extend(h3_warnings(spec, layouts, Path(args.spec).parent))
     for w in warnings:
         print(f"注意: {w}", file=sys.stderr)
@@ -991,6 +1121,7 @@ def main(argv=None):
 
     if args.command == "preview":
         data = preview_svg(spec, layouts)
+    # elif（2回目）: h3image なら H3-Image 用の Markdown を作る。
     elif args.command == "h3image":
         data = h3image_markdown(spec, layouts)
     else:

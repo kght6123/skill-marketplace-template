@@ -405,22 +405,33 @@ class OutputTests(unittest.TestCase):
         self.assertTrue(svg.startswith("<svg"))
 
 
+# class 名前(親): はクラスの定義。unittest.TestCase を受け継ぐと、test_ で始まるメソッドが1つずつテストとして動く。
 class H3ImageTests(unittest.TestCase):
+    # setUp は、各テストの前に毎回呼ばれる。self はそのオブジェクト自身で、メソッドの最初の引数に書く。
     def setUp(self):
+        # self.名前 = 値 で、オブジェクトに値を持たせる。ほかのメソッドから self.layouts で読める。
         self.layouts = M.load_layouts()
 
+    # test_ で始まらないので、テストではなく手助けのメソッド。
     def examples(self):
+        # .glob("*.spec.json") は、名前が合うファイルのパスを集める。* は「何文字でもよい」。sorted で名前順に並べる。
         for name in sorted(EXAMPLES.glob("*.spec.json")):
+            # yield は値を1つずつ渡す（この関数はジェネレータになる）。呼んだ側の for が1回まわるたびに次へ進む。
+            # name.name は、パスのファイル名の部分。
             yield name.name, json.loads(name.read_text(encoding="utf-8"))
 
     def test_size_keeps_ratio_at_16mp(self):
         for name, lay in self.layouts.items():
+            # エラーのリストが空でなければ、そのテンプレートは飛ばす。
             if M.h3_size_errors(name, lay, self.layouts):
                 continue
+            # with self.subTest(...): は、失敗してもほかの値のテストを続け、どの値で失敗したかを表示する。
             with self.subTest(layout=name):
                 w, h = M.h3_size(lay)
+                # assertEqual(a, b) は a と b が等しいか確かめる。% は割った余り。
                 self.assertEqual(w % 32, 0)
                 self.assertEqual(h % 32, 0)
+                # assertLess(a, b) は a < b か確かめる。
                 self.assertLess(abs(w * h / M.H3_PIXELS - 1), 0.03)
                 self.assertLess(abs((w / h) / (lay["width"] / lay["height"]) - 1), 0.015)
                 if lay.get("fold"):
@@ -431,6 +442,7 @@ class H3ImageTests(unittest.TestCase):
             with self.subTest(layout=name):
                 errs = M.h3_size_errors(name, self.layouts[name], self.layouts)
                 self.assertEqual(len(errs), 1)
+                # assertIn(a, b) は、a が b の中にあるか確かめる。
                 self.assertIn("1:3〜3:1", errs[0])
         self.assertEqual(M.h3_size_errors("page-basic-6", self.layouts["page-basic-6"], self.layouts), [])
 
@@ -440,24 +452,30 @@ class H3ImageTests(unittest.TestCase):
                 prompt, _, refs = M.h3image_prompt(spec, self.layouts)
                 self.assertEqual(refs, [])
                 for p in spec["panels"]:
+                    # キーが無ければ空のリストにして、for を0回で終える。
                     for b in p.get("balloons", []):
                         for line in b["text"].split("\n"):
+                            # ' で囲んだ f文字列（2回目）。台詞を " で囲んだ形でプロンプトにあるか。
                             self.assertIn(f'"{line}"', prompt)
                     for x in p.get("sfx", []):
                         self.assertIn(f'"{x["text"]}"', prompt)
                 for t in M.titles_of(spec, self.layouts[spec["layout"]]):
                     self.assertIn(f'"{t}"', prompt)
                 self.assertIn(f"Panel {len(spec['panels'])} ", prompt)
+                # assertTrue(x) は x が真か確かめる。.endswith は「その文字で終わるか」。
                 self.assertTrue(prompt.endswith("no other text, letters, numbers or panel numbers."))
+                # assertNotIn は「中に無いか」。assertLessEqual は a <= b か。
                 self.assertNotIn("bbox", prompt)
                 self.assertLessEqual(M.h3_estimate_tokens(prompt), M.H3_SOFT_TOKENS)
                 self.assertEqual(M.h3_warnings(spec, self.layouts), [])
 
     def test_markdown_follows_h3_skill_format(self):
+        # ( ) で囲んでパスを作ってから .read_text を呼ぶ。json.loads は JSON の文字列を辞書などに変える。
         spec = json.loads((EXAMPLES / "neko-satsuei.spec.json").read_text(encoding="utf-8"))
         md = M.h3image_markdown(spec, self.layouts)
         self.assertTrue(md.startswith("```text\n"))
         self.assertIn("\nAspect ratio: 3:8\n", md)
+        # assertRegex は正規表現に合うか。r"..." は \ をそのまま書ける文字列。\d+ は「数字が1つ以上」。
         self.assertRegex(md, r"推奨サイズ: \d+x\d+")
 
     def test_spread_is_cut_in_half_and_names_pages(self):
@@ -469,16 +487,21 @@ class H3ImageTests(unittest.TestCase):
 
     def test_spanning_panel_crosses_the_fold(self):
         spec = json.loads((EXAMPLES / "amagasa.spec.json").read_text(encoding="utf-8"))
+        # 左に [キー] を2つ並べて、辞書の2か所に同時に代入する。
         spec["layout"], spec["page_turn"] = "spread-climax-8", "spread"
+        # [:7] は先頭から7つ、[-1:] は最後の1つ。マイナスの番号は後ろから数える。リストの + はつなげる。
         spec["panels"] = spec["panels"][:7] + spec["panels"][-1:]
+        # check は (errors, warnings) を返すので、[0] で errors を取る。
         self.assertEqual(M.check(spec, self.layouts)[0], [])
         prompt, _, _ = M.h3image_prompt(spec, self.layouts)
         self.assertIn("Panel 8 (punchline) sits across both pages over the center fold", prompt)
 
     def test_reference_image_uses_edit_wording(self):
         spec = load_example()
+        # 最初のキャラの辞書に、キー "ref_image" を足す（あれば上書きする）。
         spec["characters"][0]["ref_image"] = "mina.png"
         prompt, _, refs = M.h3image_prompt(spec, self.layouts)
+        # refs から番号だけを集めたリスト（内包表記と _）。
         self.assertEqual([n for n, _ in refs], [1])
         self.assertTrue(prompt.startswith("The character in <Picture 1> is <Subject 1>."))
         self.assertIn("<Subject 1> is partially preserved", prompt)
@@ -495,11 +518,14 @@ class H3ImageTests(unittest.TestCase):
         prompt, _, _ = M.h3image_prompt(spec, self.layouts)
         self.assertNotIn("\n", prompt)  # 公式の Edit は1段落で書く
         self.assertTrue(prompt.startswith("The character in <Picture 1> is <Subject 1>."))
+        # .index(A) は A が最初に出る位置。小さいほど前にある。
         self.assertLess(prompt.index("The target image"), prompt.index("Panel 1"))
+        # .pop(キー) は、辞書からそのキーを取り除く。
         spec["characters"][0].pop("ref_image")
         self.assertIn("\n\n", M.h3image_prompt(spec, self.layouts)[0])  # T2I は段落を分けたまま
 
     def test_grid_is_written_as_rows_and_columns(self):
+        # タプルの中のタプルを for で回し、name と grid の2つに分けて受け取る。
         for name, grid in (("neko-satsuei", "4 rows and 1 column"), ("zaitaku", "4 rows and 2 columns")):
             with self.subTest(example=name):
                 spec = json.loads((EXAMPLES / f"{name}.spec.json").read_text(encoding="utf-8"))
@@ -515,6 +541,7 @@ class H3ImageTests(unittest.TestCase):
         self.assertEqual(M.h3_estimate_tokens("abcde"), 2)          # 切り上げ
         self.assertEqual(M.h3_estimate_tokens("ねこ abc"), 3)        # 日本語2 + ASCII 4字で1
         spec = load_example()
+        # 文字列 * 数 は、その回数くり返した文字列。
         spec["panels"][0]["background_en"] = "猫" * 4000
         warns = M.h3_warnings(spec, self.layouts)
         self.assertEqual(len(warns), 1)
@@ -522,6 +549,7 @@ class H3ImageTests(unittest.TestCase):
         spec["panels"][0]["background_en"] = "a" * 40000
         warns = M.h3_warnings(spec, self.layouts)
         self.assertEqual(len(warns), 2)
+        # str(x) は数を文字列にする。
         self.assertIn(str(M.H3_MAX_CHARS), warns[1])
 
     def test_token_warning_wording_depends_on_mode(self):
@@ -530,32 +558,43 @@ class H3ImageTests(unittest.TestCase):
         warns = M.h3_warnings(spec, self.layouts)
         self.assertIn("切られる", warns[0])  # T2I は公式どおり「切られる」
         spec["characters"][0]["ref_image"] = "missing.png"
+        # 内包表記で、"トークン" を含む注意だけを残す。
         warns = [w for w in M.h3_warnings(spec, self.layouts) if "トークン" in w]
         self.assertEqual(len(warns), 1)
         self.assertIn("Edit", warns[0])  # Edit は上限が書かれていない
         self.assertNotIn("切られる", warns[0])
 
     def test_reference_image_size_checks(self):
+        # テストの中でも import できる。, で区切ると1行で複数読み込める。
+        # tempfile は一時フォルダを作る。zlib はここでは CRC（壊れていないか確かめる数）の計算に使う。
         import struct, tempfile, zlib
 
+        # 関数の中の関数（2回目）。PNG の先頭（シグネチャ・IHDR・IEND）だけのバイト列を作る。
         def png(w, h):
+            # struct.pack は unpack の逆で、数をバイト列に変える。B は1バイトの符号なし整数。
             ihdr = struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)
+            # lambda を名前に入れると、小さな関数として chunk(t, d) と呼べる。バイト列も + でつなげられる。
             chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
             return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IEND", b"")
 
         # SOI → APP0 → DHT → SOF0（高さ 1500・幅 1200）→ EOI
+        # ( ) で囲んで、+ でつなぐ長いバイト列を数行に分けている。b"\x00" * 9 は 0 のバイトを9個並べる。
         jpeg = (b"\xff\xd8" + b"\xff\xe0" + struct.pack(">H", 16) + b"JFIF\x00" + b"\x00" * 9
                 + b"\xff\xc4" + struct.pack(">H", 4) + b"\x00\x00"
                 + b"\xff\xc0" + struct.pack(">HBHHB", 11, 8, 1500, 1200, 1) + b"\x01\x11\x00"
                 + b"\xff\xd9")
+        # with（2回目）: ブロックを抜けると一時フォルダごと消える。as d で、フォルダのパスを文字列で受け取る。
         with tempfile.TemporaryDirectory() as d:
+            # 同じ名前 d に Path を入れ直す。文字列から Path に変えて、/ でつなげるようにする。
             d = Path(d)
+            # .write_bytes はバイト列を、.write_text は文字列をファイルに書く。
             (d / "thin.png").write_bytes(png(300, 2000))
             (d / "good.png").write_bytes(png(2048, 2048))
             (d / "face.jpg").write_bytes(jpeg)
             (d / "note.txt").write_text("not an image", encoding="utf-8")
             self.assertEqual(M.image_size(d / "thin.png"), (300, 2000))
             self.assertEqual(M.image_size(d / "face.jpg"), (1200, 1500))
+            # assertIsNone は None か確かめる。
             self.assertIsNone(M.image_size(d / "note.txt"))
             self.assertIsNone(M.image_size(d / "missing.png"))
 
@@ -567,6 +606,7 @@ class H3ImageTests(unittest.TestCase):
             spec["characters"][0]["ref_image"] = "thin.png"
             warns = M.h3_warnings(spec, self.layouts, d)
             self.assertEqual(len(warns), 2)  # 4:1 を超える＋短辺が 1024 未満
+            # all(...) は、ジェネレータ式の結果がすべて真なら真。
             self.assertTrue(all(w.startswith("characters[0]（ミナ）") for w in warns))
             self.assertIn("4:1", warns[0])
             self.assertIn("1024", warns[1])
@@ -581,12 +621,17 @@ class H3ImageTests(unittest.TestCase):
             self.assertIn("手で確かめてください", warns[0])
 
             # CLI は spec のあるフォルダから ref_image を探す
+            # contextlib は with で使う道具。io.StringIO は、文字列をファイルのように書きためる入れ物。
             import contextlib, io
             spec["characters"][0]["ref_image"] = "thin.png"
+            # json.dumps は辞書を JSON の文字列にする。ensure_ascii=False で日本語をそのまま書く。
             (d / "spec.json").write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
             err = io.StringIO()
+            # with に , で2つ並べると、両方を同時に使う。redirect_stderr / redirect_stdout で print の出力先を入れ物に変える。
             with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+                # M.main([...]) は、コマンドラインの引数をリストで渡して呼ぶ。str(...) で Path を文字列にする。
                 self.assertEqual(M.main(["h3image", str(d / "spec.json")]), 0)  # 注意だけで止めない
+            # .getvalue() で、書きためた文字列を取り出す。
             self.assertIn("4:1", err.getvalue())
 
     def test_cli_rejects_out_of_range_layout(self):
