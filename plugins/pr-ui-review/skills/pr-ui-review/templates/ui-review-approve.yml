@@ -1,0 +1,58 @@
+# # から始まる行はコメント。
+# このファイルは「UI レビューのチェックリスト（ボットのコメント）のチェックボックスが変わったら、
+# コミットの状態表示『UI Review』を付け直す」手順書。
+# 注意: issue_comment で動くワークフローは、既定のブランチ（main）にあるファイルだけが使われる。
+# そのため、このファイルが main に入るまでは、チェックを入れても何も起きない。
+
+name: UI Review Approve
+
+on:
+    # issue_comment は Issue や PR へのコメントに関する出来事。edited は「コメントが書き換えられたとき」。
+    # チェックボックスにチェックを入れると、コメントの本文が書き換わるので、これで拾える。
+    issue_comment:
+        types: [edited]
+
+permissions:
+    contents: read
+    # pull-requests: read は PR の今の head を調べるのに要る。
+    pull-requests: read
+    statuses: write
+
+# 同じ PR で続けてチェックしたときは、最後の 1 回だけを動かす。
+concurrency:
+    # github.event.issue.number はコメントが付いた Issue（ここでは PR）の番号。
+    group: ${{ github.workflow }}-${{ github.event.issue.number }}
+    cancel-in-progress: true
+
+jobs:
+    approve:
+        name: Update UI Review status
+        runs-on: ubuntu-latest
+        # if: の条件を全部満たすときだけ動く。&& は「かつ」。
+        # github.event.issue.pull_request は PR へのコメントのときだけ値がある。
+        # contains(文字, '探す文字') は「含むか」。コメントの作者がボット（github-actions[bot]）であることも確かめる。
+        # 誰がチェックを入れたか（権限があるか）は、スクリプトの中で確かめる。
+        if: >-
+            github.event.issue.pull_request &&
+            contains(github.event.comment.body, 'ui-review:checklist') &&
+            github.event.comment.user.login == 'github-actions[bot]'
+        # >- は「次の行から複数行を 1 行につなげて書く」YAML の書き方（改行は空白になる）。
+        steps:
+            # 書き込みの鍵を持つ出来事なので、PR のコードは取り出さない。既定のブランチの scripts/ui-review だけを取り出す。
+            - uses: actions/checkout@v7
+              with:
+                  # github.event.repository.default_branch は既定のブランチ名（main など）。
+                  ref: ${{ github.event.repository.default_branch }}
+                  # sparse-checkout: は、取り出すフォルダを絞る。
+                  sparse-checkout: scripts/ui-review
+
+            # npm ci はしない。approve は Node.js 付属の部品と fetch だけで動く。
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+
+            - name: Update status from checklist
+              env:
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              # GITHUB_EVENT_PATH（出来事の中身のファイル）は Actions が自動で用意するので、スクリプトがそこから読む。
+              run: node scripts/ui-review/checklist.mjs approve
