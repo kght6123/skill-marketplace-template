@@ -75,3 +75,32 @@ jobs:
       - name: チェックリストのテスト
         # node --test は、Node に組み込みのテストランナーでテストファイルを動かす。
         run: node --test plugins/pr-ui-review/skills/pr-ui-review/scripts/checklist.test.mjs
+
+  # moss-image-prompt-craft はこのジョブの ID（jobs: の下に並ぶ名前）。インデント（字下げ）で jobs: の子になる。
+  moss-image-prompt-craft:
+    # name: は画面に出るジョブ名。
+    name: moss-image-prompt-craft
+    # runs-on: はジョブを動かすマシンの種類。ubuntu-latest は GitHub が用意する最新の Ubuntu。
+    runs-on: ubuntu-latest
+    # steps: は上から順に動く手順のリスト。「- 」で始まる行が1つの手順。
+    steps:
+      # uses: は用意された部品（アクション）を使う。@v4 は版。checkout はリポジトリの中身を取り出す。
+      - uses: actions/checkout@v4
+      # setup-python は Python を入れるアクション。
+      - uses: actions/setup-python@v5
+        # with: はアクションに渡す値をまとめる。
+        with:
+          # python-version: は入れる Python の版。数字を文字列として渡すため "" で囲む。
+          python-version: "3.12"
+      # name: は手順の表示名。
+      - name: スクリプトのテスト
+        # run: はシェルで動かすコマンド。-I は作業ディレクトリなどから余計なモジュールを読まない分離モード。
+        run: python3 -I plugins/moss-image-prompt-craft/skills/moss-image-prompt-craft/scripts/test_compile_prompt.py
+      # 手順の表示名。
+      - name: テンプレートのコンパイル
+        # run: | は、次の行から字下げが続く間を複数行のコマンドとしてまとめて動かす。
+        run: |
+          # S=... はシェル変数 S にスキルのディレクトリを入れる（= の前後に空白を入れない）。
+          S=plugins/moss-image-prompt-craft/skills/moss-image-prompt-craft
+          # $S は変数 S の中身に置き換わる。テンプレートをモデル用JSONに変換し、失敗するとジョブが落ちる。
+          python3 -I $S/scripts/compile_prompt.py $S/templates/four-koma-draft.json --output /tmp/four-koma.txt

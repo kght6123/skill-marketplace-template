@@ -44,6 +44,8 @@ JSONを書く前に、各コマで「何が見えるか」と「セリフ」を1
 
 各コマは次の3種類をこの順で置く。座標はすべてキャンバス全体の絶対座標（コマ内のローカル座標ではない）。
 
+コマ枠が描かれるのは `object` の caption に `thick black border` と書いているから。bbox 自体は配置を示すだけで、枠を描く指示ではない。
+
 1. **`object`（コマ枠＋背景）** — bbox はコマ全体。caption は `Panel N (setup/development/twist/punchline): a rectangular manga panel with a thick black border. ＋背景・小物・効果線`
 2. **`character`（キャラの演技）** — bbox はコマ内側。caption にポーズ・表情・手元の物・キャラ同士の位置関係
 3. **`text`（吹き出し）** — bbox は吹き出しの外形。caption に吹き出しの形（通常＝oval、ささやき＝dotted outline、叫び＝spiky/jagged outline、心の声＝cloud-shaped）と尻尾の向き、`text` にセリフ原文
