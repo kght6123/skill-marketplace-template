@@ -450,7 +450,8 @@ class H3ImageTests(unittest.TestCase):
                 self.assertIn(f"Panel {len(spec['panels'])} ", prompt)
                 self.assertTrue(prompt.endswith("no other text, letters, numbers or panel numbers."))
                 self.assertNotIn("bbox", prompt)
-                self.assertLess(len(prompt), M.H3_SOFT_CHARS)
+                self.assertLessEqual(M.h3_estimate_tokens(prompt), M.H3_SOFT_TOKENS)
+                self.assertEqual(M.h3_warnings(spec, self.layouts), [])
 
     def test_markdown_follows_h3_skill_format(self):
         spec = json.loads((EXAMPLES / "neko-satsuei.spec.json").read_text(encoding="utf-8"))
@@ -487,6 +488,90 @@ class H3ImageTests(unittest.TestCase):
         self.assertIn("参照画像: <Picture 1> = mina.png（ミナ）", md)
         spec["characters"][1]["ref_image"] = ""
         self.assertTrue(M.h3_errors(spec, self.layouts))
+
+    def test_edit_prompt_is_one_paragraph(self):
+        spec = load_example()
+        spec["characters"][0]["ref_image"] = "mina.png"
+        prompt, _, _ = M.h3image_prompt(spec, self.layouts)
+        self.assertNotIn("\n", prompt)  # 公式の Edit は1段落で書く
+        self.assertTrue(prompt.startswith("The character in <Picture 1> is <Subject 1>."))
+        self.assertLess(prompt.index("The target image"), prompt.index("Panel 1"))
+        spec["characters"][0].pop("ref_image")
+        self.assertIn("\n\n", M.h3image_prompt(spec, self.layouts)[0])  # T2I は段落を分けたまま
+
+    def test_grid_is_written_as_rows_and_columns(self):
+        for name, grid in (("neko-satsuei", "4 rows and 1 column"), ("zaitaku", "4 rows and 2 columns")):
+            with self.subTest(example=name):
+                spec = json.loads((EXAMPLES / f"{name}.spec.json").read_text(encoding="utf-8"))
+                prompt, _, _ = M.h3image_prompt(spec, self.layouts)
+                self.assertIn(f" The panels are laid out as {grid}.", prompt)
+                # MOSS の説明文には足さない
+                self.assertNotIn("rows and", M.canvas_description(spec["format"], self.layouts[spec["layout"]], 1))
+        spec = json.loads((EXAMPLES / "jisui.spec.json").read_text(encoding="utf-8"))
+        self.assertNotIn("laid out as", M.h3image_prompt(spec, self.layouts)[0])  # 1ページは格子でない
+
+    def test_token_estimate_and_long_prompt_warns(self):
+        self.assertEqual(M.h3_estimate_tokens("abcd"), 1)
+        self.assertEqual(M.h3_estimate_tokens("abcde"), 2)          # 切り上げ
+        self.assertEqual(M.h3_estimate_tokens("ねこ abc"), 3)        # 日本語2 + ASCII 4字で1
+        spec = load_example()
+        spec["panels"][0]["background_en"] = "猫" * 4000
+        warns = M.h3_warnings(spec, self.layouts)
+        self.assertEqual(len(warns), 1)
+        self.assertIn("トークン", warns[0])
+        spec["panels"][0]["background_en"] = "a" * 40000
+        warns = M.h3_warnings(spec, self.layouts)
+        self.assertEqual(len(warns), 2)
+        self.assertIn(str(M.H3_MAX_CHARS), warns[1])
+
+    def test_reference_image_size_checks(self):
+        import struct, tempfile, zlib
+
+        def png(w, h):
+            ihdr = struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)
+            chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+            return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IEND", b"")
+
+        # SOI → APP0 → DHT → SOF0（高さ 1500・幅 1200）→ EOI
+        jpeg = (b"\xff\xd8" + b"\xff\xe0" + struct.pack(">H", 16) + b"JFIF\x00" + b"\x00" * 9
+                + b"\xff\xc4" + struct.pack(">H", 4) + b"\x00\x00"
+                + b"\xff\xc0" + struct.pack(">HBHHB", 11, 8, 1500, 1200, 1) + b"\x01\x11\x00"
+                + b"\xff\xd9")
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            (d / "thin.png").write_bytes(png(300, 2000))
+            (d / "good.png").write_bytes(png(2048, 2048))
+            (d / "face.jpg").write_bytes(jpeg)
+            (d / "note.txt").write_text("not an image", encoding="utf-8")
+            self.assertEqual(M.image_size(d / "thin.png"), (300, 2000))
+            self.assertEqual(M.image_size(d / "face.jpg"), (1200, 1500))
+            self.assertIsNone(M.image_size(d / "note.txt"))
+            self.assertIsNone(M.image_size(d / "missing.png"))
+
+            spec = load_example()
+            spec["characters"][0]["ref_image"] = "good.png"
+            self.assertEqual(M.h3_warnings(spec, self.layouts, d), [])
+            spec["characters"][0]["ref_image"] = "face.jpg"
+            self.assertEqual(M.h3_warnings(spec, self.layouts, d), [])
+            spec["characters"][0]["ref_image"] = "thin.png"
+            warns = M.h3_warnings(spec, self.layouts, d)
+            self.assertEqual(len(warns), 2)  # 4:1 を超える＋短辺が 1024 未満
+            self.assertTrue(all(w.startswith("characters[0]（ミナ）") for w in warns))
+            self.assertIn("4:1", warns[0])
+            self.assertIn("1024", warns[1])
+            spec["characters"][0]["ref_image"] = "missing.png"
+            warns = M.h3_warnings(spec, self.layouts, d)
+            self.assertEqual(len(warns), 1)
+            self.assertIn("見つかりません", warns[0])
+
+            # CLI は spec のあるフォルダから ref_image を探す
+            import contextlib, io
+            spec["characters"][0]["ref_image"] = "thin.png"
+            (d / "spec.json").write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(M.main(["h3image", str(d / "spec.json")]), 0)  # 注意だけで止めない
+            self.assertIn("4:1", err.getvalue())
 
     def test_cli_rejects_out_of_range_layout(self):
         import contextlib, io, tempfile

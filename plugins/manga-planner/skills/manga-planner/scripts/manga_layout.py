@@ -13,6 +13,7 @@
 """
 import argparse
 import json
+import struct
 import sys
 from html import escape
 from pathlib import Path
@@ -522,8 +523,14 @@ def panel_items(n, pl):
 
 H3_PIXELS = 4096 * 4096        # minimax-h3-image-prompt-craft の推奨（16MP）
 H3_RATIO_MIN, H3_RATIO_MAX = 1 / 3, 3
-H3_SOFT_CHARS = 12000          # プロンプトは 4096 トークンで切られる。その手前の目安
+H3_TOKEN_LIMIT = 4096          # 公式 API: プロンプトは先頭の約 4096 トークンだけ使われる
+H3_SOFT_TOKENS = 3600          # 見積もりの誤差を見込んだ目安
+H3_MAX_CHARS = 32000           # 公式 API: prompt は 32,000 字まで
 H3_MAX_REFS = 16               # 参照画像の上限
+H3_REF_MIN, H3_REF_MAX = 128, 8192   # 公式 API: 参照画像の1辺
+H3_REF_RATIO = 4               # 公式 API: 参照画像の長辺:短辺は 4:1 まで
+H3_REF_SHORT, H3_REF_SHORT_ID = 1024, 2048  # ComfyUI チュートリアル: 短辺の目安（顔を似せたいなら 2048）
+H3_GRID = {"yonkoma": "4 rows and 1 column", "hachikoma": "4 rows and 2 columns"}  # 公式: 格子は行と列で書く
 
 BALLOON_H3 = {
     "normal": "a white oval speech bubble with a thin black outline",
@@ -643,8 +650,13 @@ def h3image_prompt(spec, layouts):
             f"while their pose, expression, scale and placement change in each panel." for n, _ in refs)
         paras.append(f"{defs} The target image is a new Japanese manga artwork featuring the referenced characters. {rel}")
 
-    # 2. 何の画像か・全体のレイアウト
+    # 2. 何の画像か・全体のレイアウト（格子なら行と列の数も書く）
     head = canvas_description(spec["format"], layout, len(titles))
+    grid = H3_GRID.get(spec["format"])
+    if spec["format"] == "yonkoma" and layout["width"] > layout["height"]:
+        grid = "1 row and 4 columns"
+    if grid:
+        head += f" The panels are laid out as {grid}."
     if titles:
         slots = title_slots(layout)
         tt = []
@@ -710,6 +722,9 @@ def h3image_prompt(spec, layouts):
     # 5. 文字のしめ
     paras.append("Speech bubbles read from right to left within each panel. Apart from the quoted lettering, "
                  "the image contains no other text, letters, numbers or panel numbers.")
+    # 参照画像があるとき（Edit）は公式の書き方どおり1段落にする
+    if refs:
+        return " ".join(x.replace("\n", " ") for x in paras), h3_size(layout), refs
     return "\n\n".join(paras), h3_size(layout), refs
 
 
@@ -725,12 +740,88 @@ def h3_errors(spec, layouts):
     return errors
 
 
-def h3_warnings(spec, layouts):
+def h3_estimate_tokens(text):
+    """トークン数の見積もり。ASCII は4字で1トークン、日本語など ASCII 以外は1字1トークンと数え、切り上げる。"""
+    n_ascii = sum(1 for ch in text if ord(ch) < 128)
+    return -(-n_ascii // 4) + (len(text) - n_ascii)
+
+
+def image_size(path):
+    """PNG・JPEG の (幅, 高さ) を返す。見つからない・読めない・ほかの形式なら None。"""
+    try:
+        with open(path, "rb") as f:
+            head = f.read(24)
+            if head[:8] == b"\x89PNG\r\n\x1a\n" and head[12:16] == b"IHDR":
+                w, h = struct.unpack(">II", head[16:24])
+                return (w, h) if w and h else None
+            if head[:2] != b"\xff\xd8":
+                return None
+            f.seek(2)
+            while True:  # JPEG はマーカーを順にたどって SOF（大きさの入った区切り）を探す
+                c = f.read(1)
+                if not c:
+                    return None
+                if c != b"\xff":
+                    continue
+                m = f.read(1)
+                while m == b"\xff":
+                    m = f.read(1)
+                if not m:
+                    return None
+                m = m[0]
+                if m in (0x01, 0xD8) or 0xD0 <= m <= 0xD7:  # 長さを持たないマーカー
+                    continue
+                if m in (0xD9, 0xDA):  # 画像の終わり・画像データの始まり。SOF がなかった
+                    return None
+                seg = f.read(2)
+                if len(seg) < 2:
+                    return None
+                n = struct.unpack(">H", seg)[0]
+                if 0xC0 <= m <= 0xCF and m not in (0xC4, 0xC8, 0xCC):  # SOF0〜SOF15（DHT・JPG・DAC を除く）
+                    data = f.read(5)
+                    if len(data) < 5:
+                        return None
+                    h, w = struct.unpack(">HH", data[1:5])
+                    return (w, h) if w and h else None
+                if n < 2:
+                    return None
+                f.seek(n - 2, 1)
+    except (OSError, ValueError):
+        return None
+
+
+def h3_warnings(spec, layouts, base_dir=None):
+    """H3-Image に変換するときの注意。base_dir は ref_image の相対パスの基準（spec のあるフォルダ）。"""
     prompt, _, _ = h3image_prompt(spec, layouts)
-    if len(prompt) > H3_SOFT_CHARS:
-        return [f"H3-Image のプロンプトが {len(prompt)} 字あります。4096 トークンで切られるので、"
-                "acting_en や background_en を短くすると安全です"]
-    return []
+    warnings = []
+    tokens = h3_estimate_tokens(prompt)
+    if tokens > H3_SOFT_TOKENS:
+        warnings.append(f"H3-Image のプロンプトが約 {tokens} トークンあります（見積もり）。先頭の約 {H3_TOKEN_LIMIT} "
+                        "トークンより後ろは切られるので、acting_en や background_en を短くすると安全です")
+    if len(prompt) > H3_MAX_CHARS:
+        warnings.append(f"H3-Image のプロンプトが {len(prompt)} 字あります。MiniMax API は {H3_MAX_CHARS} 字を超えると受け付けません")
+    base = Path(base_dir) if base_dir else Path(".")
+    for i, c in enumerate(spec["characters"]):
+        ref = c.get("ref_image")
+        if not ref:
+            continue
+        who = f"characters[{i}]（{c['name']}）"
+        path = base / ref
+        size = image_size(path)
+        if size is None:
+            if not path.exists():
+                warnings.append(f"{who}: ref_image '{ref}' が見つかりません。ComfyUI の input フォルダからのパスなら、このままで構いません")
+            continue
+        w, h = size
+        short, long_ = min(w, h), max(w, h)
+        if short < H3_REF_MIN or long_ > H3_REF_MAX:
+            warnings.append(f"{who}: 参照画像が {w}x{h} です。MiniMax API は1辺 {H3_REF_MIN}〜{H3_REF_MAX} px までです")
+        if long_ > H3_REF_RATIO * short:
+            warnings.append(f"{who}: 参照画像の長辺:短辺が {long_ / short:.1f}:1 です。MiniMax API は {H3_REF_RATIO}:1 までです")
+        if short < H3_REF_SHORT:
+            warnings.append(f"{who}: 参照画像の短辺が {short} px です。{H3_REF_SHORT} px 以上"
+                            f"（顔を似せたいなら {H3_REF_SHORT_ID} px 以上）をすすめます")
+    return warnings
 
 
 def h3image_markdown(spec, layouts):
@@ -879,7 +970,7 @@ def main(argv=None):
     if args.command == "h3image" and not errors:
         errors.extend(h3_errors(spec, layouts))
         if not errors:
-            warnings.extend(h3_warnings(spec, layouts))
+            warnings.extend(h3_warnings(spec, layouts, Path(args.spec).parent))
     for w in warnings:
         print(f"注意: {w}", file=sys.stderr)
     for e in errors:

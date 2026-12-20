@@ -121,7 +121,8 @@
       "manga_layout.py h3image で h3-image.md を作っている",
       "プロンプトが英文で、台詞・擬音が日本語のまま引用符に入っている",
       "Aspect ratio と推奨サイズをプロンプトの外に書いている",
-      "ComfyUI では prompt expander を OFF にするよう伝えている"
+      "ComfyUI では prompt expander を OFF にするよう伝えている",
+      "MiniMax API を使うなら推奨サイズをそのまま size に渡すよう伝えている"
     ]
   },
   {

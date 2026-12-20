@@ -135,11 +135,15 @@ python3 -I <このスキルのディレクトリ>/scripts/manga_layout.py h3imag
 `h3-image.md` は minimax-h3-image-prompt-craft の出力形式（英文プロンプトのコードブロック、`Aspect ratio`、`推奨サイズ`）。そのスキルの「最終チェック」で確かめてから渡す。H3-Image には座標を渡せないので、コマの位置・大きさ・読む順、吹き出しと擬音のコマ内の位置を英文で書いている。台詞・擬音・タイトルは日本語のまま引用符に入る。
 
 - 推奨サイズはテンプレートの縦横比のまま約16MP（両辺32の倍数）。メモリが足りなければ比を変えずに約4MPまで下げてよい
-- ComfyUI の公式テンプレートは prompt expander を OFF にする。MiniMax API の T2I は `disable_prompt_enhanced: true` にする
+- MiniMax API では、推奨サイズをそのまま `size`（`"幅x高さ"`）に渡す。`aspect_ratio` は使わない。`Aspect ratio` の「約」は目安にすぎない。API の `size` は 655,360〜20,000,000 px、比は 1:3〜3:1 で、推奨サイズはこれに入る
+- prompt expander（PE）は切る。ComfyUI の T2I テンプレートは prompt expander を OFF にする。ComfyUI の Image Edit テンプレート（`ref_image` があるとき）は「Boolean (Enable PE?)」ノードを OFF にする
+- MiniMax API の T2I は `disable_prompt_enhanced: true` にする。編集（`/v1/images/edits`）は常に拡張され、切れない。コマの位置の文が書き換えられることがある。`ref_image` を使うなら、PE を切れるローカルの ComfyUI のほうが設計どおりになりやすい
 - 細長4コマ（`yonkoma-slim`, 1:4）と横4コマ（`yonkoma-wide`, 10:3）は H3-Image の 1:3〜3:1 に入らないので、エラーになる。エラーに出た候補のテンプレートに変えて Step 6 からやり直すか、MOSS で作る
-- キャラの立ち絵があれば `characters[].ref_image` にパスを入れる。プロンプトが参照つき（Edit）の書き方になる。出力の「参照画像」の行の順に `<Picture 1>`, `<Picture 2>`… として渡す（ComfyUI は Load Image ノードの順）。立ち絵のないキャラは `look_en` の言葉で描く
+- キャラの立ち絵があれば `characters[].ref_image` にパスを入れる。プロンプトが参照つき（Edit）の書き方になり、公式どおり1段落になる。出力の「参照画像」の行の順に `<Picture 1>`, `<Picture 2>`… として渡す。ComfyUI の Image Edit テンプレートでは、1つ目の Load Image が `<Picture 1>`、次が `<Picture 2>`。最大16枚。立ち絵のないキャラは `look_en` の言葉で描く
+- 立ち絵は短辺 1024 px 以上にする（顔を似せたいなら 2048 px 以上）。長辺:短辺は 4:1 まで。外れるとスクリプトが注意を出す。相対パスは spec.json のあるフォルダから探す。見つからなくても注意だけ（ComfyUI の input フォルダのパスでもよい）
+- プロンプトは先頭の約 4096 トークンより後ろが切られる。日本語は1字およそ1トークン。スクリプトは見積もりが 3600 トークンを超えると注意を出す。そのときは `acting_en` や `background_en` を短くする
 - 2ページは MOSS と同じく横長1枚で生成し、中央で左右に切る（右半分が1ページ目。切る幅は出力の「生成後」の行）
-- 文字が多い画像は結果がぶれるので、2〜4枚出して選ぶ。コマ割りが崩れたら、コマ数の少ないテンプレートにする
+- 文字が多い画像は結果がぶれるので、2〜4枚出して選ぶ（MiniMax API は `n` で 1〜10 枚）。コマ割りが崩れたら、コマ数の少ないテンプレートにする
 
 そのスキルが入っていなければ、次で入れるよう案内する:
 
