@@ -1,0 +1,17 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "skill-marketplace-template",
+  "description": "Template for an Agent Skills marketplace (Claude Code and other AI coding tools)",
+  "owner": {
+    "name": "kght6123",
+    "url": "https://github.com/kght6123"
+  },
+  "plugins": [
+    {
+      "name": "example-skill",
+      "source": "./plugins/example-skill",
+      "category": "development",
+      "description": "An example skill demonstrating how to create and format Agent Skills"
+    }
+  ]
+}

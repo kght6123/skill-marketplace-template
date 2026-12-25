@@ -1,0 +1,29 @@
+# name: はワークフローの表示名。
+name: test
+
+# on: は動かすきっかけ。PRと、mainへのpushで動く。
+on:
+  pull_request:
+  push:
+    # branches: は対象のブランチ。[ ] は1行で書くリスト。
+    branches: [main]
+
+# jobs: の下に、動かす仕事を並べる。
+jobs:
+  # json はこのジョブの ID。
+  json:
+    # runs-on: は動かすマシンの種類。
+    runs-on: ubuntu-latest
+    # steps: は上から順に動く手順のリスト。
+    steps:
+      # uses: は用意された部品を使う。checkout はリポジトリの中身を取り出す。
+      - uses: actions/checkout@v4
+      # name: は手順の表示名。
+      - name: JSON の検証
+        # run: | は、字下げが続く複数行をまとめてシェルで動かす。
+        run: |
+          # for ... do ... done は、並べたファイルを1つずつ f に入れてくり返す。
+          for f in .claude-plugin/marketplace.json plugins/*/.claude-plugin/plugin.json; do
+            # python3 -m json.tool は JSON として読めるか確かめる。読めないと失敗する。
+            python3 -m json.tool "$f" > /dev/null
+          done
